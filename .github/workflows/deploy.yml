@@ -65,7 +65,7 @@ jobs:
             --min-instances 0 \
             --max-instances 3 \
             --timeout 60 \
-            --set-env-vars "DATABASE_URL=sqlite:////app/cis_ops.db,CORS_ORIGINS=*,SECRET_KEY=${{ secrets.SECRET_KEY }}" \
+            --set-env-vars "CORS_ORIGINS=*,SECRET_KEY=${{ secrets.SECRET_KEY }}" \
             --quiet
 
       - name: Print live URL

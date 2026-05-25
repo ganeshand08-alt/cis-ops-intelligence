@@ -29,11 +29,12 @@ COPY backend/ ./
 COPY --from=frontend-build /frontend/dist ./frontend/dist
 
 # ── Environment ───────────────────────────────────────────────────
+# DATABASE_URL is set at runtime by startup.py (points to /tmp)
 ENV PORT=8080
-ENV DATABASE_URL=sqlite:////app/cis_ops.db
 ENV CORS_ORIGINS=*
 
 EXPOSE 8080
 
-# Start the API server — DB is pre-seeded and baked into the image
-CMD uvicorn main:app --host 0.0.0.0 --port $PORT
+# startup.py copies DB to /tmp (writable), creates schema, seeds if needed
+# then uvicorn starts — $PORT is expanded by the shell
+CMD python startup.py && uvicorn main:app --host 0.0.0.0 --port $PORT
