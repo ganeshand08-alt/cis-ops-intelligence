@@ -17,6 +17,7 @@ from models import (
     TicketType,
     EstimationCoefficient,
 )
+from models.band_rates import BandRate
 
 
 # ---------------------------------------------------------------------------
@@ -338,6 +339,24 @@ def seed(session) -> dict:
         )
     session.flush()
     counts["estimation_coefficients"] = session.query(EstimationCoefficient).count()
+
+    # --- Band Rates ---
+    DEFAULT_BAND_RATES = [
+        ("A1", 2500.0),
+        ("A2", 3200.0),
+        ("A3", 4200.0),
+        ("B1", 5500.0),
+        ("B2", 7000.0),
+        ("B3", 9000.0),
+    ]
+    for band, monthly_rate in DEFAULT_BAND_RATES:
+        get_or_create(
+            session, BandRate,
+            defaults={"monthly_rate_usd": monthly_rate, "currency": "USD"},
+            band=band,
+        )
+    session.flush()
+    counts["band_rates"] = session.query(BandRate).count()
 
     return counts
 

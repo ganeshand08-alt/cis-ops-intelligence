@@ -11,6 +11,7 @@ from .automations import AutomationType, Automation, AutomationActivityLink, Aut
 from .tickets import TicketType, TicketData
 from .coefficients import EstimationCoefficient, AccountFeatureSnapshot
 from .imports import DataImport
+from .band_rates import BandRate
 
 __all__ = [
     "Base",
@@ -31,4 +32,5 @@ __all__ = [
     "EstimationCoefficient",
     "AccountFeatureSnapshot",
     "DataImport",
+    "BandRate",
 ]

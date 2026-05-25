@@ -66,6 +66,8 @@ jobs:
             --max-instances 3 \
             --timeout 60 \
             --set-env-vars "CORS_ORIGINS=*,SECRET_KEY=${{ secrets.SECRET_KEY }}" \
+            --add-cloudsql-instances cis-ops-intelligence:asia-south1:cis-ops-db \
+            --set-secrets DATABASE_URL=DATABASE_URL:latest \
             --quiet
 
       - name: Print live URL

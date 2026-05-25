@@ -55,7 +55,7 @@ app.add_middleware(
 )
 
 # Include all routers
-from routers import accounts, activities, resources, cloud_estate, automations, tickets, estimate, coefficients, import_excel  # noqa: E402
+from routers import accounts, activities, resources, cloud_estate, automations, tickets, estimate, coefficients, import_excel, band_rates, export  # noqa: E402
 
 app.include_router(accounts.router, prefix="/api/accounts", tags=["accounts"])
 app.include_router(activities.router, prefix="/api/activities", tags=["activities"])
@@ -66,6 +66,8 @@ app.include_router(tickets.router, prefix="/api/tickets", tags=["tickets"])
 app.include_router(estimate.router, prefix="/api/estimate", tags=["estimate"])
 app.include_router(coefficients.router, prefix="/api/coefficients", tags=["coefficients"])
 app.include_router(import_excel.router, prefix="/api/import", tags=["import"])
+app.include_router(band_rates.router, prefix="/api/band-rates", tags=["band-rates"])
+app.include_router(export.router, prefix="/api/export", tags=["export"])
 
 
 @app.get("/health", tags=["health"])
