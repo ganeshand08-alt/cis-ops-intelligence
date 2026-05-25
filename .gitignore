@@ -1,0 +1,50 @@
+# ── Python ────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+*.egg
+.venv/
+venv/
+env/
+.env
+!.env.example
+
+# ── Node ──────────────────────────────────────────────────────────
+node_modules/
+.npm
+.pnpm-store/
+
+# Frontend build output — DO NOT commit (rebuilt in CI)
+frontend/dist/
+frontend/.vite/
+
+# ── Database ──────────────────────────────────────────────────────
+# backend/cis_ops.db is intentionally committed — it seeds the demo
+# data/ is the Docker volume mount (not for git)
+data/
+
+# ── Docker ────────────────────────────────────────────────────────
+.docker/
+*.dockerignore.bak
+
+# ── OS ────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.log
+
+# ── IDE ───────────────────────────────────────────────────────────
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+
+# ── Secrets (never commit) ────────────────────────────────────────
+*.pem
+*.key
+.env.local
+.env.production
+gcp-key.json
+service-account*.json

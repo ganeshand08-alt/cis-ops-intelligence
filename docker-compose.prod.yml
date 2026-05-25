@@ -1,0 +1,66 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# CIS Ops Intelligence — Production Override
+# Usage:  docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# Designed for Azure Container Apps / ACI / any cloud host.
+# No volume mounts — images are self-contained.
+# DATABASE_URL must point to a managed PostgreSQL instance (see .env).
+# ─────────────────────────────────────────────────────────────────────────────
+
+version: "3.9"
+
+services:
+
+  backend:
+    # Remove live-reload volume mounts — image is the source of truth
+    volumes: []
+    environment:
+      DATABASE_URL: ${DATABASE_URL}          # Must be a PostgreSQL URL in prod
+      CORS_ORIGINS: ${CORS_ORIGINS}
+      SECRET_KEY: ${SECRET_KEY}              # Must be a strong random secret
+      EXCEL_IMPORT_PATH: /app/imports
+    restart: always
+    # Remove --reload flag for production
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn main:app --host 0.0.0.0 --port 8000 --workers 2"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 128M
+
+  frontend:
+    volumes: []
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128M
+        reservations:
+          cpus: "0.1"
+          memory: 64M
+
+  # ── Managed PostgreSQL ────────────────────────────────────────────────────
+  # In production use your cloud provider's managed PostgreSQL service.
+  # Set DATABASE_URL=postgresql://user:pass@<host>:5432/cis_ops in your
+  # environment / secrets manager and do NOT run the db service here.
+  #
+  # If you need a self-hosted PostgreSQL in production, uncomment this:
+  #
+  # db:
+  #   image: postgres:15-alpine
+  #   environment:
+  #     POSTGRES_USER: ${POSTGRES_USER}
+  #     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+  #     POSTGRES_DB: cis_ops
+  #   volumes:
+  #     - pg_data:/var/lib/postgresql/data
+  #   restart: always
+
+# No local volumes in prod — data lives in managed PostgreSQL
+volumes: {}

@@ -1,0 +1,124 @@
+"""
+routers/import_excel.py — Excel import endpoints.
+
+POST /api/import/excel               — upload & parse (preview, no DB write)
+POST /api/import/excel/{id}/confirm  — commit a staged import to the database
+GET  /api/import/history             — list all data_imports rows
+"""
+
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy.orm import Session
+
+from database import get_db
+from models import DataImport
+from services import excel_importer
+
+router = APIRouter()
+
+
+# ---------------------------------------------------------------------------
+# Pydantic schemas
+# ---------------------------------------------------------------------------
+
+class PreviewOut(BaseModel):
+    import_id: str
+    accounts_found: List[str]
+    activities_total: int
+    resources_total: int
+    cloud_estate_rows: int
+    automations_total: int
+    ticket_data_rows: int
+    warnings: List[str]
+    can_commit: bool
+
+
+class CommitOut(BaseModel):
+    import_id: str
+    accounts_created: int
+    accounts_updated: int
+    activities_created: int
+    activities_updated: int
+    scope_rows_upserted: int
+    resources_created: int
+    resources_updated: int
+    cloud_estate_upserted: int
+    automations_created: int
+    automations_updated: int
+    ticket_rows_upserted: int
+    accounts_in_db: List[str]
+    warnings: List[str]
+
+
+class DataImportOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    filename: str
+    imported_at: Any
+    sheet_count: int
+    accounts_affected: Optional[str] = None
+    rows_imported: int
+    status: str
+    notes: Optional[str] = None
+
+
+# ---------------------------------------------------------------------------
+# Endpoints
+# ---------------------------------------------------------------------------
+
+@router.post("/excel", response_model=PreviewOut, status_code=status.HTTP_200_OK)
+async def upload_excel(file: UploadFile = File(...)):
+    """
+    Parse an uploaded Excel workbook and return a preview.
+    Nothing is written to the database at this point.
+    """
+    if not file.filename or not file.filename.lower().endswith((".xlsx", ".xls", ".xlsm")):
+        raise HTTPException(
+            status_code=400,
+            detail="Only Excel files (.xlsx / .xls / .xlsm) are accepted.",
+        )
+
+    file_bytes = await file.read()
+    if not file_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+
+    try:
+        preview = excel_importer.stage_import(file_bytes, file.filename)
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=f"Failed to parse workbook: {exc}") from exc
+
+    return preview
+
+
+@router.post("/excel/{import_id}/confirm", response_model=CommitOut, status_code=status.HTTP_200_OK)
+def confirm_import(import_id: str, db: Session = Depends(get_db)):
+    """
+    Commit a previously staged import to the database.
+    The import_id must have been returned by POST /excel.
+    """
+    staged = excel_importer.get_staged(import_id)
+    if staged is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No staged import found for id '{import_id}'. "
+                   "Either it was already committed or the server restarted.",
+        )
+
+    try:
+        stats = excel_importer.commit_import(import_id, db)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Import commit failed: {exc}") from exc
+
+    return stats
+
+
+@router.get("/history", response_model=List[DataImportOut])
+def import_history(db: Session = Depends(get_db)):
+    """Return all import log rows, newest first."""
+    return db.query(DataImport).order_by(DataImport.imported_at.desc()).all()

@@ -1,0 +1,97 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# CIS Ops Intelligence — Local Development Compose
+# Start everything:  docker compose up --build -d
+# Stop everything:   docker compose down
+# View logs:         docker compose logs -f
+# ─────────────────────────────────────────────────────────────────────────────
+
+version: "3.9"
+
+services:
+
+  # ── Backend (FastAPI) ──────────────────────────────────────────────────────
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: cis-ops-backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-sqlite:///./data/cis_ops.db}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      SECRET_KEY: ${SECRET_KEY:-dev-secret-change-in-production}
+      EXCEL_IMPORT_PATH: ${EXCEL_IMPORT_PATH:-./imports}
+    volumes:
+      # Live reload — mount source code into container
+      - ./backend:/app
+      # Persist SQLite database across container restarts
+      - cis_data:/app/data
+      # Mount imports directory for Excel file uploads
+      - ./imports:/app/imports
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - cis-network
+
+  # ── Frontend (React + nginx) ───────────────────────────────────────────────
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: cis-ops-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - cis-network
+
+  # ── PostgreSQL (optional — commented out by default) ──────────────────────
+  # Uncomment to use PostgreSQL instead of SQLite.
+  # Also update DATABASE_URL in .env to:
+  #   postgresql://cis_user:cis_password@db:5432/cis_ops
+  #
+  # db:
+  #   image: postgres:15-alpine
+  #   container_name: cis-ops-db
+  #   environment:
+  #     POSTGRES_USER: cis_user
+  #     POSTGRES_PASSWORD: cis_password
+  #     POSTGRES_DB: cis_ops
+  #   volumes:
+  #     - pg_data:/var/lib/postgresql/data
+  #   ports:
+  #     - "5432:5432"
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U cis_user -d cis_ops"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+  #   restart: unless-stopped
+  #   networks:
+  #     - cis-network
+
+# ── Volumes ───────────────────────────────────────────────────────────────────
+volumes:
+  cis_data:
+    driver: local
+    name: cis_ops_data
+  # pg_data:
+  #   driver: local
+  #   name: cis_ops_pg_data
+
+# ── Networks ──────────────────────────────────────────────────────────────────
+networks:
+  cis-network:
+    driver: bridge
+    name: cis-ops-network

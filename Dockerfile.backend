@@ -1,0 +1,38 @@
+# ─────────────────────────────────────────────
+# CIS Ops Intelligence — Backend
+# Python 3.11 / FastAPI / SQLAlchemy / Alembic
+# ─────────────────────────────────────────────
+FROM python:3.11-slim
+
+# Install system deps needed for some Python packages
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create a non-root user for security
+RUN groupadd --gid 1001 appgroup \
+ && useradd  --uid 1001 --gid appgroup --shell /bin/sh --create-home appuser
+
+WORKDIR /app
+
+# Install Python dependencies first (better layer caching)
+COPY backend/requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy application code
+COPY backend/ .
+
+# Make data + imports directories and set ownership
+RUN mkdir -p /app/data /app/imports \
+ && chown -R appuser:appgroup /app
+
+USER appuser
+
+# Health check — polls /health endpoint
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD curl -f http://localhost:8000/health || exit 1
+
+EXPOSE 8000
+
+# Run Alembic migrations, optional seed, then start the server
+CMD ["sh", "-c", "alembic upgrade head && python seed_data.py 2>/dev/null || true && uvicorn main:app --host 0.0.0.0 --port 8000 --reload"]

@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CIS Operations Intelligence — UST</title>
+
+<!-- CDN Dependencies -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+
+<style>
+/* ══════════════════════════════════════════════
+   DESIGN TOKENS
+══════════════════════════════════════════════ */
+:root {
+  --bg:          #0d1117;
+  --surface:     #161b22;
+  --surface2:    #1c2128;
+  --surface3:    #21262d;
+  --border:      #30363d;
+  --border-soft: #21262d;
+
+  --navy:        #0B2545;
+  --teal:        #13A89E;
+  --teal-dim:    rgba(19,168,158,.18);
+  --teal-glow:   rgba(19,168,158,.35);
+  --amber:       #F0A500;
+  --amber-dim:   rgba(240,165,0,.15);
+  --red:         #F85149;
+  --green:       #3FB950;
+
+  --txt:         #e6edf3;
+  --txt-muted:   #8b949e;
+  --txt-faint:   #484f58;
+
+  --font-display: 'Syne', sans-serif;
+  --font-body:    'DM Sans', sans-serif;
+  --font-mono:    'DM Mono', monospace;
+
+  --radius:      10px;
+  --radius-lg:   16px;
+  --shadow:      0 4px 24px rgba(0,0,0,.4);
+  --shadow-teal: 0 0 24px rgba(19,168,158,.2);
+
+  --sidebar-w:   220px;
+  --header-h:    56px;
+}
+
+/* ══════════════════════════════════════════════
+   RESET & BASE
+══════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:var(--font-body);background:var(--bg);color:var(--txt);font-size:14px;line-height:1.5}
+button{cursor:pointer;border:none;background:none;font-family:inherit}
+input,select{font-family:inherit}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--txt-faint)}
+
+/* ══════════════════════════════════════════════
+   LAYOUT
+══════════════════════════════════════════════ */
+.app{display:flex;height:100vh;overflow:hidden}
+
+/* SIDEBAR */
+.sidebar{
+  width:var(--sidebar-w);min-width:var(--sidebar-w);
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  padding:0;overflow:hidden;
+  position:relative;z-index:10;
+}
+.sidebar-logo{
+  padding:20px 20px 16px;
+  border-bottom:1px solid var(--border);
+}
+.sidebar-logo .wordmark{
+  font-family:var(--font-display);font-size:15px;font-weight:800;
+  color:var(--txt);letter-spacing:-.3px;line-height:1.2;
+}
+.sidebar-logo .wordmark span{color:var(--teal)}
+.sidebar-logo .sub{font-size:10px;color:var(--txt-muted);margin-top:2px;letter-spacing:.5px;text-transform:uppercase}
+
+.sidebar-nav{flex:1;padding:12px 10px;overflow-y:auto}
+.nav-section-label{
+  font-size:10px;font-weight:600;letter-spacing:.8px;
+  text-transform:uppercase;color:var(--txt-faint);
+  padding:8px 10px 6px;
+}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 12px;border-radius:var(--radius);
+  color:var(--txt-muted);font-size:13px;font-weight:500;
+  cursor:pointer;transition:all .15s;margin-bottom:2px;
+  position:relative;
+}
+.nav-item:hover{background:var(--surface3);color:var(--txt)}
+.nav-item.active{background:var(--teal-dim);color:var(--teal)}
+.nav-item.active::before{
+  content:'';position:absolute;left:0;top:25%;height:50%;
+  width:3px;background:var(--teal);border-radius:0 2px 2px 0;
+}
+.nav-icon{font-size:15px;flex-shrink:0}
+
+.sidebar-footer{
+  padding:14px 16px;border-top:1px solid var(--border);
+  font-size:11px;color:var(--txt-faint);
+}
+
+/* FILE LOADER (sidebar bottom) */
+.file-loader{
+  padding:12px 12px;border-top:1px solid var(--border);
+}
+.file-loader-btn{
+  width:100%;padding:9px 12px;
+  background:var(--teal-dim);
+  border:1px dashed var(--teal);
+  border-radius:var(--radius);
+  color:var(--teal);font-size:12px;font-weight:600;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:all .2s;
+}
+.file-loader-btn:hover{background:var(--teal-glow)}
+.file-status{
+  margin-top:6px;font-size:10px;color:var(--txt-muted);
+  text-align:center;line-height:1.4;
+}
+#fileInput{display:none}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+
+/* TOP BAR */
+.topbar{
+  height:var(--header-h);min-height:var(--header-h);
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;gap:16px;
+}
+.topbar-title{font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--txt)}
+.topbar-actions{display:flex;align-items:center;gap:10px}
+
+.btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:7px 14px;border-radius:var(--radius);
+  font-size:12px;font-weight:600;
+  transition:all .15s;white-space:nowrap;
+}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--txt-muted)}
+.btn-ghost:hover{border-color:var(--teal);color:var(--teal);background:var(--teal-dim)}
+.btn-teal{background:var(--teal);color:#fff}
+.btn-teal:hover{background:#0f9690;box-shadow:var(--shadow-teal)}
+.btn-amber{background:var(--amber-dim);border:1px solid var(--amber);color:var(--amber)}
+.btn-amber:hover{background:rgba(240,165,0,.25)}
+
+/* CONTENT AREA */
+.content{flex:1;overflow-y:auto;padding:24px}
+
+/* ══════════════════════════════════════════════
+   VIEWS (pages)
+══════════════════════════════════════════════ */
+.view{display:none;animation:fadeIn .25s ease}
+.view.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ══════════════════════════════════════════════
+   COMPONENTS
+══════════════════════════════════════════════ */
+
+/* KPI CARDS */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.kpi-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius-lg);padding:18px 20px;
+  position:relative;overflow:hidden;
+  transition:border-color .2s, box-shadow .2s;
+}
+.kpi-card:hover{border-color:var(--teal);box-shadow:var(--shadow-teal)}
+.kpi-card .accent-bar{
+  position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--teal),transparent);
+}
+.kpi-card .label{font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--txt-muted);margin-bottom:8px}
+.kpi-card .value{font-family:var(--font-display);font-size:28px;font-weight:800;color:var(--txt);line-height:1}
+.kpi-card .value.teal{color:var(--teal)}
+.kpi-card .value.amber{color:var(--amber)}
+.kpi-card .sub-value{font-size:11px;color:var(--txt-muted);margin-top:6px}
+.kpi-card .delta{
+  position:absolute;top:18px;right:16px;
+  font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;
+}
+.delta-green{background:rgba(63,185,80,.15);color:var(--green)}
+.delta-amber{background:var(--amber-dim);color:var(--amber)}
+
+/* SECTION HEADERS */
+.section-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:14px;
+}
+.section-title{font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--txt)}
+.section-badge{
+  font-size:10px;font-weight:700;letter-spacing:.5px;
+  text-transform:uppercase;color:var(--teal);
+  background:var(--teal-dim);border:1px solid var(--teal);
+  padding:3px 9px;border-radius:20px;
+}
+
+/* CARDS */
+.card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius-lg);padding:20px;
+  margin-bottom:16px;
+}
+.card-sm{padding:14px 16px;border-radius:var(--radius)}
+
+/* GRID LAYOUTS */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+
+/* ACCOUNT CHIPS */
+.account-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.acct-chip{
+  padding:6px 16px;border-radius:20px;font-size:12px;font-weight:600;
+  cursor:pointer;border:1.5px solid var(--border);color:var(--txt-muted);
+  transition:all .15s;
+}
+.acct-chip:hover{border-color:var(--teal);color:var(--teal)}
+.acct-chip.active{background:var(--teal);border-color:var(--teal);color:#fff}
+.acct-chip.all.active{background:var(--teal);border-color:var(--teal);color:#fff}
+
+/* FILTER BAR */
+.filter-bar{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius-lg);padding:14px 16px;
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  margin-bottom:16px;
+}
+.filter-group{display:flex;align-items:center;gap:8px}
+.filter-label{font-size:11px;font-weight:600;color:var(--txt-muted);white-space:nowrap}
+.filter-select{
+  background:var(--surface3);border:1px solid var(--border);
+  color:var(--txt);border-radius:var(--radius);padding:6px 10px;
+  font-size:12px;font-weight:500;outline:none;
+  transition:border-color .15s;
+}
+.filter-select:focus{border-color:var(--teal)}
+.filter-sep{width:1px;height:20px;background:var(--border);flex-shrink:0}
+
+.search-input{
+  flex:1;min-width:200px;
+  background:var(--surface3);border:1px solid var(--border);
+  color:var(--txt);border-radius:var(--radius);padding:6px 12px 6px 32px;
+  font-size:12px;outline:none;transition:border-color .15s;
+}
+.search-input:focus{border-color:var(--teal)}
+.search-wrap{position:relative;flex:1;min-width:200px}
+.search-wrap::before{
+  content:'⌕';position:absolute;left:10px;top:50%;transform:translateY(-50%);
+  color:var(--txt-muted);font-size:15px;
+}
+
+/* TABLES */
+.table-wrap{overflow-x:auto;border-radius:var(--radius)}
+table{width:100%;border-collapse:collapse}
+thead tr{background:var(--surface3)}
+thead th{
+  padding:10px 14px;text-align:left;
+  font-size:11px;font-weight:700;letter-spacing:.5px;
+  text-transform:uppercase;color:var(--txt-muted);
+  border-bottom:1px solid var(--border);white-space:nowrap;
+}
+tbody tr{
+  border-bottom:1px solid var(--border-soft);
+  transition:background .12s;
+}
+tbody tr:hover{background:var(--surface3)}
+tbody td{padding:10px 14px;font-size:12px;color:var(--txt)}
+.td-muted{color:var(--txt-muted);font-size:11px;font-style:italic}
+
+/* TICK / STATUS MARKS */
+.tick{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:22px;height:22px;border-radius:6px;font-size:13px;font-weight:700;
+}
+.tick-yes{background:rgba(19,168,158,.2);color:var(--teal)}
+.tick-no{background:transparent;color:var(--txt-faint)}
+
+/* BADGES */
+.badge{
+  display:inline-block;padding:2px 8px;border-radius:20px;
+  font-size:10px;font-weight:700;letter-spacing:.3px;white-space:nowrap;
+}
+.badge-l1{background:rgba(63,185,80,.15);color:var(--green)}
+.badge-l2{background:rgba(19,168,158,.15);color:var(--teal)}
+.badge-sme{background:var(--amber-dim);color:var(--amber)}
+.badge-live{background:rgba(63,185,80,.2);color:var(--green)}
+.badge-build{background:var(--amber-dim);color:var(--amber)}
+.badge-partial{background:rgba(248,81,73,.15);color:var(--red)}
+.badge-gap{background:rgba(139,148,158,.12);color:var(--txt-muted)}
+.badge-covered{background:rgba(19,168,158,.15);color:var(--teal)}
+
+/* COVERAGE BAR */
+.cov-bar{height:4px;border-radius:2px;background:var(--border);overflow:hidden;margin-top:6px}
+.cov-fill{height:100%;border-radius:2px;background:var(--teal);transition:width .6s ease}
+
+/* CATEGORY ROW */
+.cat-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border-soft)}
+.cat-row:last-child{border-bottom:none}
+.cat-name{font-size:12px;font-weight:600;color:var(--txt)}
+.cat-meta{font-size:11px;color:var(--txt-muted)}
+.gap-pill{
+  font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;white-space:nowrap;
+}
+.gap-low{background:rgba(63,185,80,.15);color:var(--green)}
+.gap-med{background:var(--amber-dim);color:var(--amber)}
+.gap-high{background:rgba(248,81,73,.15);color:var(--red)}
+
+/* OVERLAP MATRIX */
+.matrix-grid{
+  display:grid;gap:4px;
+  justify-content:start;
+}
+.matrix-cell{
+  width:44px;height:44px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-display);font-size:13px;font-weight:800;
+  transition:transform .15s;
+}
+.matrix-cell:hover{transform:scale(1.08)}
+.matrix-label{
+  font-size:10px;font-weight:700;color:var(--txt-muted);
+  display:flex;align-items:center;justify-content:center;
+  letter-spacing:.3px;
+}
+
+/* SKILL PILLS */
+.skill-pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.skill-pill{
+  font-size:10px;font-weight:600;padding:3px 9px;border-radius:20px;
+  background:var(--surface3);border:1px solid var(--border);color:var(--txt-muted);
+}
+
+/* PERSON ROW */
+.person-row{
+  display:flex;align-items:center;gap:12px;
+  padding:10px 0;border-bottom:1px solid var(--border-soft);
+}
+.person-row:last-child{border-bottom:none}
+.person-avatar{
+  width:32px;height:32px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-display);font-size:12px;font-weight:800;color:#fff;
+}
+.person-name{font-size:13px;font-weight:600;color:var(--txt)}
+.person-meta{font-size:11px;color:var(--txt-muted)}
+.alloc-bar{
+  flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden;
+  min-width:60px;max-width:80px;
+}
+.alloc-fill{height:100%;border-radius:2px;background:var(--teal)}
+.alloc-label{font-size:10px;font-weight:700;color:var(--txt-muted);min-width:28px;text-align:right}
+
+/* AUTOMATION CARD */
+.auto-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:14px 16px;
+  display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start;
+  transition:border-color .15s;margin-bottom:8px;
+}
+.auto-card:hover{border-color:var(--teal)}
+.auto-title{font-size:13px;font-weight:600;color:var(--txt);margin-bottom:4px}
+.auto-desc{font-size:11px;color:var(--txt-muted);line-height:1.5}
+.auto-tags{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.auto-matrix{display:flex;gap:5px;align-items:center}
+.matrix-pip{
+  width:28px;height:28px;border-radius:6px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-size:9px;font-weight:700;gap:1px;
+}
+.pip-live{background:rgba(63,185,80,.2);color:var(--green)}
+.pip-tick{background:var(--teal-dim);color:var(--teal)}
+.pip-na{background:var(--surface3);color:var(--txt-faint)}
+.pip-label{font-size:8px;font-weight:600}
+
+/* CHART CONTAINERS */
+.chart-box{position:relative;width:100%;height:220px}
+.chart-box canvas{max-height:220px}
+
+/* PROGRESS RING */
+.ring-wrap{display:flex;flex-direction:column;align-items:center;gap:6px}
+.ring-wrap svg{overflow:visible}
+.ring-label{font-size:11px;color:var(--txt-muted);font-weight:600}
+
+/* EMPTY / LOADING STATE */
+.empty-state{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:80px 40px;gap:16px;text-align:center;
+}
+.empty-icon{font-size:48px;opacity:.3}
+.empty-title{font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--txt)}
+.empty-sub{font-size:13px;color:var(--txt-muted);max-width:380px;line-height:1.6}
+
+/* SUMMARY STAT INLINE */
+.summary-bar{
+  display:flex;gap:4px;align-items:center;
+  padding:8px 14px;background:var(--surface2);border-radius:var(--radius);
+  border:1px solid var(--border);font-size:12px;color:var(--txt-muted);
+  margin-bottom:12px;flex-wrap:wrap;
+}
+.summary-bar strong{color:var(--teal)}
+
+/* DIVIDER */
+.divider{height:1px;background:var(--border);margin:16px 0}
+
+/* TOOLTIP */
+[data-tooltip]{position:relative}
+[data-tooltip]:hover::after{
+  content:attr(data-tooltip);
+  position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);
+  background:var(--surface3);border:1px solid var(--border);
+  color:var(--txt);font-size:11px;padding:5px 9px;border-radius:6px;
+  white-space:nowrap;z-index:100;pointer-events:none;
+  box-shadow:var(--shadow);
+}
+
+/* RESULT COUNT PILL */
+.result-count{
+  font-size:11px;font-weight:700;color:var(--txt-muted);
+  background:var(--surface3);padding:3px 10px;border-radius:20px;
+}
+
+/* CALLOUT NOTE */
+.callout{
+  background:var(--teal-dim);border:1px solid var(--teal);
+  border-radius:var(--radius);padding:10px 14px;
+  font-size:11px;color:var(--txt-muted);line-height:1.6;
+  margin-top:12px;
+}
+.callout strong{color:var(--teal)}
+
+/* ══════════════════════════════════════════════
+   PRINT / PDF STYLES
+══════════════════════════════════════════════ */
+@media print {
+  @page{margin:14mm 12mm;size:A4}
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact }
+
+  .sidebar,.topbar,.filter-bar,.account-chips,.no-print { display:none !important }
+  .app{display:block;height:auto}
+  .main{display:block;overflow:visible}
+  .content{overflow:visible;padding:0}
+  .view{display:block !important}
+
+  body{background:#fff !important;color:#111 !important;font-size:10pt;font-family:'DM Sans',sans-serif}
+
+  h1,h2,.section-title,.kpi-card .value,.topbar-title{color:#0B2545 !important}
+
+  /* print header injected dynamically */
+  .print-header{display:block !important}
+
+  .kpi-grid{grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+  .kpi-card{
+    background:#f8fafc !important;border:1px solid #d0d9e4 !important;
+    border-radius:6px;padding:10px 14px;
+    page-break-inside:avoid;
+  }
+  .kpi-card .accent-bar{background:linear-gradient(90deg,#13A89E,transparent) !important}
+  .kpi-card .label{color:#555 !important;font-size:8pt}
+  .kpi-card .value{font-size:20pt;color:#0B2545 !important}
+  .kpi-card .value.teal{color:#13A89E !important}
+  .kpi-card .value.amber{color:#c07800 !important}
+  .kpi-card .sub-value{color:#777 !important;font-size:8pt}
+
+  .card{background:#fff !important;border:1px solid #d0d9e4 !important;border-radius:6px;padding:12px;margin-bottom:10px;page-break-inside:avoid}
+  .section-title{color:#0B2545 !important;font-size:11pt;border-bottom:2px solid #13A89E;padding-bottom:4px;margin-bottom:10px}
+  .section-badge{display:none}
+
+  thead tr{background:#0B2545 !important}
+  thead th{color:#fff !important;padding:6px 10px;font-size:8pt}
+  tbody td{padding:6px 10px;font-size:9pt;color:#111 !important}
+  tbody tr:nth-child(even){background:#f4f8fc !important}
+  tbody tr{border-bottom:1px solid #e0e8f0 !important}
+
+  .tick-yes{background:#d4f4ef !important;color:#0B7A73 !important}
+  .tick-no{color:#ccc !important}
+  .badge{border:none !important;font-size:8pt}
+  .badge-l1{background:#d4edda !important;color:#1a5c2a !important}
+  .badge-l2{background:#d4f4ef !important;color:#0B7A73 !important}
+  .badge-sme{background:#fff3cd !important;color:#7a5000 !important}
+  .badge-live{background:#d4edda !important;color:#1a5c2a !important}
+  .badge-gap{background:#eee !important;color:#555 !important}
+  .badge-covered{background:#d4f4ef !important;color:#0B7A73 !important}
+
+  .grid-2{grid-template-columns:1fr 1fr !important;gap:10px !important}
+  .chart-box{height:160px !important}
+
+  .summary-bar{background:#f4f8fc !important;border:1px solid #d0d9e4 !important;color:#555 !important}
+  .summary-bar strong{color:#13A89E !important}
+
+  .callout{background:#eaf9f8 !important;border:1px solid #13A89E !important;color:#555 !important}
+  .callout strong{color:#0B7A73 !important}
+
+  .auto-card{background:#f8fafc !important;border:1px solid #d0d9e4 !important;page-break-inside:avoid}
+  .auto-title{color:#0B2545 !important}
+  .auto-desc{color:#555 !important}
+
+  .gap-low{background:#d4edda !important;color:#1a5c2a !important}
+  .gap-med{background:#fff3cd !important;color:#7a5000 !important}
+  .gap-high{background:#f8d7da !important;color:#6b0000 !important}
+
+  .matrix-cell{border:1px solid #d0d9e4 !important}
+  .matrix-label{color:#555 !important}
+
+  /* PDF footer */
+  .pdf-footer{
+    display:block !important;
+    position:fixed;bottom:0;left:0;right:0;
+    font-size:8pt;color:#888;
+    border-top:1px solid #d0d9e4;padding:4px 12px;
+    display:flex;justify-content:space-between;
+  }
+
+  .person-avatar{background:#0B2545 !important}
+  .cov-fill,.alloc-fill{background:#13A89E !important}
+  .cov-bar,.alloc-bar{background:#e0e8f0 !important}
+}
+
+/* ══════════════════════════════════════════════
+   SPECIAL ELEMENTS
+══════════════════════════════════════════════ */
+.print-header{
+  display:none;
+  margin-bottom:20px;
+  padding-bottom:12px;
+  border-bottom:3px solid #0B2545;
+}
+.print-header .ph-title{font-family:var(--font-display);font-size:18pt;font-weight:800;color:#0B2545}
+.print-header .ph-sub{font-size:9pt;color:#666;margin-top:4px}
+.print-header .ph-meta{font-size:8pt;color:#999;margin-top:2px}
+.pdf-footer{display:none}
+
+/* Animated number */
+.animated-num{transition:all .4s ease}
+
+/* Spinner */
+.spinner{
+  width:32px;height:32px;border:3px solid var(--border);
+  border-top-color:var(--teal);border-radius:50%;
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- ══ SIDEBAR ══ -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="wordmark">CIS Ops<span>.</span></div>
+      <div class="sub">UST Cloud Infra Services</div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Views</div>
+      <div class="nav-item active" data-view="overview" onclick="switchView('overview',this)">
+        <span class="nav-icon">⬡</span> Practice Overview
+      </div>
+      <div class="nav-item" data-view="activities" onclick="switchView('activities',this)">
+        <span class="nav-icon">☰</span> Activity Explorer
+      </div>
+      <div class="nav-item" data-view="team" onclick="switchView('team',this)">
+        <span class="nav-icon">◎</span> Team & Capacity
+      </div>
+      <div class="nav-item" data-view="automation" onclick="switchView('automation',this)">
+        <span class="nav-icon">⚡</span> Automation Catalogue
+      </div>
+    </nav>
+
+    <div class="file-loader">
+      <button class="file-loader-btn" onclick="document.getElementById('fileInput').click()">
+        <span>📂</span> Load Excel
+      </button>
+      <input type="file" id="fileInput" accept=".xlsx,.xls" onchange="loadExcel(event)">
+      <div class="file-status" id="fileStatus">No file loaded.<br>Select your CIS Overview .xlsx</div>
+    </div>
+
+    <div class="sidebar-footer">
+      CIS Intelligence V1<br>
+      <span id="lastUpdated">—</span>
+    </div>
+  </aside>
+
+  <!-- ══ MAIN ══ -->
+  <div class="main">
+
+    <!-- Top bar -->
+    <div class="topbar">
+      <div class="topbar-title" id="viewTitle">Practice Overview</div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost no-print" onclick="clearFilters()">⟳ Reset Filters</button>
+        <button class="btn btn-amber no-print" onclick="exportPDF()">⬇ Export PDF</button>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="content" id="mainContent">
+
+      <!-- print-only header, hidden on screen -->
+      <div class="print-header" id="printHeader">
+        <div class="ph-title" id="phTitle">CIS Operations Intelligence</div>
+        <div class="ph-sub">UST Cloud Infrastructure Services — Practice Overview Report</div>
+        <div class="ph-meta" id="phMeta">Generated: —</div>
+      </div>
+      <div class="pdf-footer">
+        <span>UST Cloud Infra Services — CIS Operations Intelligence V1</span>
+        <span id="pdfDate">—</span>
+      </div>
+
+      <!-- ══ VIEW: OVERVIEW ══ -->
+      <div class="view active" id="view-overview">
+        <div id="overviewContent">
+          <div class="empty-state">
+            <div class="empty-icon">📊</div>
+            <div class="empty-title">Load your CIS Excel to begin</div>
+            <div class="empty-sub">Click "Load Excel" in the sidebar and select your CIS_Operations_Overview.xlsx file. All views will populate instantly.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ VIEW: ACTIVITIES ══ -->
+      <div class="view" id="view-activities">
+        <div id="activitiesContent">
+          <div class="empty-state"><div class="empty-icon">☰</div><div class="empty-title">Load Excel first</div></div>
+        </div>
+      </div>
+
+      <!-- ══ VIEW: TEAM ══ -->
+      <div class="view" id="view-team">
+        <div id="teamContent">
+          <div class="empty-state"><div class="empty-icon">◎</div><div class="empty-title">Load Excel first</div></div>
+        </div>
+      </div>
+
+      <!-- ══ VIEW: AUTOMATION ══ -->
+      <div class="view" id="view-automation">
+        <div id="automationContent">
+          <div class="empty-state"><div class="empty-icon">⚡</div><div class="empty-title">Load Excel first</div></div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+// ══════════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════════
+const APP = {
+  data: null,
+  charts: {},
+  currentView: 'overview',
+  filters: { account: 'all', category: 'all', complexity: 'all', automation: 'all', search: '' }
+};
+
+const ACCOUNTS     = ['Aptia','Advantasure','HPS','Compass'];
+const ACCT_COLORS  = ['#6E8EFA','#13A89E','#F0A500','#3FB950'];
+const ACCT_BG      = ['rgba(110,142,250,.15)','rgba(19,168,158,.15)','rgba(240,165,0,.15)','rgba(63,185,80,.15)'];
+
+// ══════════════════════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════════════════════
+function switchView(id, el) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  el.classList.add('active');
+  APP.currentView = id;
+  const titles = {overview:'Practice Overview',activities:'Activity Explorer',team:'Team & Capacity',automation:'Automation Catalogue'};
+  document.getElementById('viewTitle').textContent = titles[id] || id;
+  document.getElementById('phTitle').textContent = 'CIS Operations Intelligence — ' + titles[id];
+}
+
+function clearFilters() {
+  APP.filters = { account: 'all', category: 'all', complexity: 'all', automation: 'all', search: '' };
+  renderActivities();
+}
+
+// ══════════════════════════════════════════════════════════════
+// EXCEL LOADER
+// ══════════════════════════════════════════════════════════════
+function loadExcel(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  document.getElementById('fileStatus').textContent = 'Loading…';
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, {type:'binary'});
+      APP.data = parseWorkbook(wb);
+      document.getElementById('fileStatus').textContent = '✓ ' + file.name;
+      document.getElementById('lastUpdated').textContent = new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+      document.getElementById('pdfDate').textContent = new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+      document.getElementById('phMeta').textContent = 'Generated: ' + new Date().toLocaleString();
+      renderAll();
+    } catch(err) {
+      document.getElementById('fileStatus').textContent = '✗ Error parsing file';
+      console.error(err);
+    }
+  };
+  reader.readAsBinaryString(file);
+}
+
+function parseWorkbook(wb) {
+  const d = { activities:[], resources:[], estate:[], automations:[] };
+
+  // ── Sheet 1: Activity Matrix ──
+  const wsA = wb.Sheets[wb.SheetNames.find(n => n.includes('Activity'))];
+  if (wsA) {
+    const rows = XLSX.utils.sheet_to_json(wsA, {header:1, defval:''});
+    let headerRow = -1;
+    for (let i=0; i<rows.length; i++) {
+      if (String(rows[i][0]).trim() === 'ID') { headerRow = i; break; }
+    }
+    if (headerRow >= 0) {
+      for (let i = headerRow + 1; i < rows.length; i++) {
+        const r = rows[i];
+        const id = r[0];
+        if (!id || isNaN(Number(id))) continue;
+        const act = {
+          id:    Number(id),
+          cat:   String(r[1]||'').trim(),
+          name:  String(r[2]||'').trim(),
+          comp:  String(r[3]||'').trim().toUpperCase(),
+          scope: {}
+        };
+        ACCOUNTS.forEach((a, idx) => {
+          act.scope[a] = String(r[4+idx]||'').includes('✓') || String(r[4+idx]||'').includes('Y');
+        });
+        if (act.name) d.activities.push(act);
+      }
+    }
+  }
+
+  // ── Sheet 2: Resource Roster ──
+  const wsR = wb.Sheets[wb.SheetNames.find(n => n.includes('Resource Roster') || n.includes('Roster'))];
+  if (wsR) {
+    const rows = XLSX.utils.sheet_to_json(wsR, {header:1, defval:''});
+    let hr = -1;
+    for (let i=0; i<rows.length; i++) {
+      if (String(rows[i][0]).trim() === '#') { hr = i; break; }
+    }
+    if (hr >= 0) {
+      for (let i = hr+1; i<rows.length; i++) {
+        const r = rows[i];
+        if (!r[0] || isNaN(Number(r[0]))) continue;
+        d.resources.push({
+          idx:     Number(r[0]),
+          name:    String(r[1]||'').trim(),
+          account: String(r[2]||'').trim(),
+          band:    String(r[3]||'').trim(),
+          tenure:  r[4] ? Number(r[4]) : null,
+          alloc:   r[5] ? Number(r[5]) : 1.0,
+          primary: String(r[6]||'').trim(),
+          secondary: String(r[7]||'').trim(),
+          track:   String(r[8]||'').trim(),
+        });
+      }
+    }
+  }
+
+  // ── Sheet 3: Cloud Estate ──
+  const wsE = wb.Sheets[wb.SheetNames.find(n => n.includes('Estate') || n.includes('Cloud'))];
+  if (wsE) {
+    const rows = XLSX.utils.sheet_to_json(wsE, {header:1, defval:''});
+    let hr = -1;
+    for (let i=0; i<rows.length; i++) {
+      if (String(rows[i][0]).trim() === 'Layer') { hr = i; break; }
+    }
+    if (hr >= 0) {
+      for (let i = hr+1; i<rows.length; i++) {
+        const r = rows[i];
+        const rt = String(r[1]||'').trim();
+        if (!rt || rt.includes('TOTAL') || rt.includes('FTE') || rt.includes('Resources')) continue;
+        const layer = String(r[0]||'').trim();
+        if (!layer) continue;
+        const row = { layer, type: rt, vals:{} };
+        ACCOUNTS.forEach((a,idx) => {
+          const v = r[2+idx];
+          row.vals[a] = (v !== '' && v !== null && v !== undefined && !isNaN(Number(v))) ? Number(v) : null;
+        });
+        d.estate.push(row);
+      }
+    }
+    // Extract FTE and ratio rows
+    const allRows = XLSX.utils.sheet_to_json(wsE, {header:1, defval:''});
+    for (const r of allRows) {
+      if (String(r[0]).includes('Allocated FTE') || String(r[1]).includes('Allocated FTE') ||
+          (String(r[0]).includes('FTE') && !String(r[0]).includes('TOTAL'))) {
+        d.fteByAccount = {};
+        ACCOUNTS.forEach((a,idx) => {
+          const v = r[2+idx];
+          d.fteByAccount[a] = (v !== '' && !isNaN(Number(v))) ? Number(v) : 0;
+        });
+      }
+      if (String(r[0]).includes('Cloud Resources / FTE') || String(r[1]).includes('Cloud Resources / FTE')) {
+        d.ratioByAccount = {};
+        ACCOUNTS.forEach((a,idx) => {
+          const v = r[2+idx];
+          d.ratioByAccount[a] = (v !== '' && !isNaN(Number(v))) ? Number(v) : 0;
+        });
+      }
+    }
+  }
+
+  // ── Sheet 4: Automation Catalogue ──
+  const wsAu = wb.Sheets[wb.SheetNames.find(n => n.includes('Automation'))];
+  if (wsAu) {
+    const rows = XLSX.utils.sheet_to_json(wsAu, {header:1, defval:''});
+    let hr = -1;
+    for (let i=0; i<rows.length; i++) {
+      if (String(rows[i][0]).trim() === '#') { hr = i; break; }
+    }
+    if (hr >= 0) {
+      for (let i = hr+1; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r[0] || isNaN(Number(r[0]))) continue;
+        const au = {
+          id:      Number(r[0]),
+          name:    String(r[1]||'').trim(),
+          domain:  String(r[2]||'').trim(),
+          origin:  String(r[3]||'').trim(),
+          tool:    String(r[4]||'').trim(),
+          status:  String(r[5]||'').trim(),
+          desc:    String(r[6]||'').trim(),
+          matrix:  {}
+        };
+        ACCOUNTS.forEach((a,idx) => {
+          au.matrix[a] = String(r[7+idx]||'').trim();
+        });
+        if (au.name) d.automations.push(au);
+      }
+    }
+  }
+
+  // ── Derive computed fields ──
+
+  // FTE per account from resources if not from estate sheet
+  if (!d.fteByAccount) {
+    d.fteByAccount = {};
+    ACCOUNTS.forEach(a => {
+      d.fteByAccount[a] = d.resources
+        .filter(r => r.account === a)
+        .reduce((s, r) => s + (r.alloc || 1), 0);
+    });
+  }
+
+  // Total estate per account
+  d.estateByAccount = {};
+  ACCOUNTS.forEach(a => {
+    d.estateByAccount[a] = d.estate.reduce((s, row) => {
+      return s + (row.vals[a] != null ? row.vals[a] : 0);
+    }, 0);
+  });
+
+  // Ratio (if not parsed)
+  if (!d.ratioByAccount) {
+    d.ratioByAccount = {};
+    ACCOUNTS.forEach(a => {
+      d.ratioByAccount[a] = d.fteByAccount[a] > 0
+        ? +(d.estateByAccount[a] / d.fteByAccount[a]).toFixed(1)
+        : 0;
+    });
+  }
+
+  // Activities per account
+  d.activitiesByAccount = {};
+  ACCOUNTS.forEach(a => {
+    d.activitiesByAccount[a] = d.activities.filter(x => x.scope[a]).length;
+  });
+
+  // Automation gap: for each category, what % of in-scope activities have some automation
+  // Match by domain keyword
+  const autoGap = {};
+  const cats = [...new Set(d.activities.map(a => a.cat))];
+  cats.forEach(cat => {
+    const catActivities = d.activities.filter(a => a.cat === cat);
+    const totalInScope  = catActivities.filter(a => ACCOUNTS.some(ac => a.scope[ac])).length;
+    // Check if any automation exists for this category domain
+    const catKey = cat.toLowerCase().replace(/[^a-z]/g,' ').split(' ').filter(Boolean);
+    const hasAuto = d.automations.some(au => {
+      const domKey = (au.domain + ' ' + au.name).toLowerCase();
+      return catKey.some(k => domKey.includes(k));
+    });
+    autoGap[cat] = { total: catActivities.length, inScope: totalInScope, covered: hasAuto };
+  });
+  d.autoGap = autoGap;
+
+  return d;
+}
+
+// ══════════════════════════════════════════════════════════════
+// RENDER ALL
+// ══════════════════════════════════════════════════════════════
+function renderAll() {
+  // Destroy existing charts first
+  Object.values(APP.charts).forEach(c => { try { c.destroy() } catch(e){} });
+  APP.charts = {};
+  renderOverview();
+  renderActivities();
+  renderTeam();
+  renderAutomation();
+}
+
+// ══════════════════════════════════════════════════════════════
+// VIEW 1: OVERVIEW
+// ══════════════════════════════════════════════════════════════
+function renderOverview() {
+  const d = APP.data;
+  if (!d) return;
+
+  const totalFTE    = ACCOUNTS.reduce((s,a) => s + (d.fteByAccount[a]||0), 0);
+  const totalEstate = ACCOUNTS.reduce((s,a) => s + (d.estateByAccount[a]||0), 0);
+  const totalActs   = d.activities.length;
+  const liveAutos   = d.automations.filter(a => a.status.toLowerCase().includes('live')).length;
+
+  let html = `
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="accent-bar"></div>
+      <div class="label">Total Activities</div>
+      <div class="value teal">${totalActs}</div>
+      <div class="sub-value">across 16 categories</div>
+    </div>
+    <div class="kpi-card">
+      <div class="accent-bar"></div>
+      <div class="label">Allocated FTE</div>
+      <div class="value">${totalFTE.toFixed(1)}</div>
+      <div class="sub-value">across ${ACCOUNTS.filter(a=>d.fteByAccount[a]>0).length} active accounts</div>
+    </div>
+    <div class="kpi-card">
+      <div class="accent-bar"></div>
+      <div class="label">Cloud Resources</div>
+      <div class="value amber">${totalEstate.toLocaleString()}</div>
+      <div class="sub-value">EC2, RDS, FSx, VMs, SQL</div>
+    </div>
+    <div class="kpi-card">
+      <div class="accent-bar"></div>
+      <div class="label">Automations Live</div>
+      <div class="value teal">${liveAutos}</div>
+      <div class="sub-value">of ${d.automations.length} catalogued</div>
+    </div>
+  </div>
+
+  <!-- Account tiles -->
+  <div class="section-header">
+    <div class="section-title">Account Profiles</div>
+    <div class="section-badge">${ACCOUNTS.filter(a=>d.fteByAccount[a]>0).length} Active</div>
+  </div>
+  <div class="grid-4" style="margin-bottom:24px">
+  `;
+
+  ACCOUNTS.forEach((a, i) => {
+    const fte      = d.fteByAccount[a] || 0;
+    const acts     = d.activitiesByAccount[a] || 0;
+    const estate   = d.estateByAccount[a] || 0;
+    const ratio    = d.ratioByAccount[a] || 0;
+    const liveCt   = d.automations.filter(au => au.matrix[a]==='Live').length;
+    const replCt   = d.automations.filter(au => {
+      const m = (au.matrix[a]||'').trim();
+      return m === '✓' || m === 'Y';
+    }).length;
+    const isActive = fte > 0;
+
+    html += `
+    <div class="card" style="border-color:${isActive?ACCT_COLORS[i]:'var(--border)'};background:${isActive?ACCT_BG[i]:'var(--surface)'}">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <div style="font-family:var(--font-display);font-size:15px;font-weight:800;color:${ACCT_COLORS[i]}">${a}</div>
+        <span class="badge ${isActive?'badge-live':'badge-gap'}">${isActive?'Active':'Data Pending'}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div>
+          <div style="font-size:10px;color:var(--txt-muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px">Allocated FTE</div>
+          <div style="font-family:var(--font-display);font-size:22px;font-weight:800;color:${ACCT_COLORS[i]}">${fte>0?fte.toFixed(1):'—'}</div>
+        </div>
+        <div>
+          <div style="font-size:10px;color:var(--txt-muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px">Activities</div>
+          <div style="font-family:var(--font-display);font-size:22px;font-weight:800;color:var(--txt)">${acts>0?acts:'—'}</div>
+        </div>
+        <div>
+          <div style="font-size:10px;color:var(--txt-muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px">Cloud Resources</div>
+          <div style="font-family:var(--font-display);font-size:22px;font-weight:800;color:var(--txt)">${estate>0?estate.toLocaleString():'—'}</div>
+        </div>
+        <div>
+          <div style="font-size:10px;color:var(--txt-muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px">Res / FTE</div>
+          <div style="font-family:var(--font-display);font-size:22px;font-weight:800;color:${ACCT_COLORS[i]}">${ratio>0?ratio.toFixed(1):'—'}</div>
+        </div>
+      </div>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border-soft);font-size:11px;color:var(--txt-muted)">
+        Automations: <strong style="color:var(--green)">${liveCt} Live</strong> · <strong style="color:var(--teal)">${replCt} Replicable</strong>
+      </div>
+    </div>`;
+  });
+
+  html += `</div>
+
+  <!-- Charts row -->
+  <div class="grid-2" style="margin-bottom:24px">
+    <div class="card">
+      <div class="section-header"><div class="section-title">Activities in Scope by Category</div></div>
+      <div class="chart-box"><canvas id="chartActCat"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="section-header"><div class="section-title">Cloud Resources Distribution</div></div>
+      <div class="chart-box"><canvas id="chartEstate"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Automation gap + overlap row -->
+  <div class="grid-2" style="margin-bottom:24px">
+    <div class="card">
+      <div class="section-header">
+        <div class="section-title">Automation Coverage by Category</div>
+        <div class="section-badge no-print">Gap Analysis</div>
+      </div>
+      ${renderAutoGapList()}
+    </div>
+    <div class="card">
+      <div class="section-header">
+        <div class="section-title">Scope Overlap Matrix</div>
+      </div>
+      ${renderOverlapMatrix()}
+      <div class="callout" style="margin-top:14px">
+        <strong>Why this matters:</strong> Shared scope means a pooled centre-of-excellence team can cover both accounts without duplicating L2 specialists. High overlap between two accounts (e.g. Compass ∩ Advantasure) signals an opportunity to consolidate tooling, playbooks, and training — reducing onboarding effort for new accounts by leveraging existing practice knowledge.
+      </div>
+    </div>
+  </div>
+  `;
+
+  document.getElementById('overviewContent').innerHTML = html;
+
+  // Draw charts
+  requestAnimationFrame(() => {
+    drawActivityCategoryChart();
+    drawEstateChart();
+  });
+}
+
+function renderAutoGapList() {
+  const d = APP.data;
+  const cats = Object.keys(d.autoGap);
+  let html = '';
+  cats.forEach(cat => {
+    const g = d.autoGap[cat];
+    const pct = g.total > 0 ? Math.round((g.inScope / g.total) * 100) : 0;
+    const gapClass = g.covered ? 'gap-low' : (pct > 70 ? 'gap-med' : 'gap-high');
+    const gapLabel = g.covered ? 'Covered' : 'Gap';
+    html += `
+    <div class="cat-row">
+      <div style="flex:1;min-width:0">
+        <div class="cat-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${cat}</div>
+        <div class="cat-meta">${g.inScope}/${g.total} activities in scope</div>
+        <div class="cov-bar" style="max-width:160px"><div class="cov-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div style="margin-left:12px"><span class="gap-pill ${gapClass}">${gapLabel}</span></div>
+    </div>`;
+  });
+  return html;
+}
+
+function renderOverlapMatrix() {
+  const d = APP.data;
+  const n = ACCOUNTS.length;
+  const mat = Array.from({length:n}, (_,i) =>
+    Array.from({length:n}, (_,j) => {
+      if (i === j) return d.activitiesByAccount[ACCOUNTS[i]];
+      return d.activities.filter(a => a.scope[ACCOUNTS[i]] && a.scope[ACCOUNTS[j]]).length;
+    })
+  );
+  const maxVal = Math.max(...mat.flat().filter((v,idx) => {
+    const i = Math.floor(idx/n), j = idx%n;
+    return i !== j;
+  }), 1);
+
+  let html = `<div class="matrix-grid" style="grid-template-columns: 36px repeat(${n},44px);gap:4px;margin-top:4px">`;
+  // corner
+  html += `<div></div>`;
+  ACCOUNTS.forEach((a,i) => {
+    html += `<div class="matrix-label" style="color:${ACCT_COLORS[i]};font-size:9px">${a.substring(0,3).toUpperCase()}</div>`;
+  });
+  ACCOUNTS.forEach((a,i) => {
+    html += `<div class="matrix-label" style="color:${ACCT_COLORS[i]};font-size:9px;justify-content:flex-end">${a.substring(0,3).toUpperCase()}</div>`;
+    ACCOUNTS.forEach((b,j) => {
+      const v = mat[i][j];
+      let bg, color;
+      if (i === j) {
+        bg = ACCT_BG[i]; color = ACCT_COLORS[i];
+      } else {
+        const intensity = v / maxVal;
+        bg = `rgba(19,168,158,${(intensity * 0.5 + 0.05).toFixed(2)})`;
+        color = intensity > 0.4 ? '#fff' : 'var(--txt-muted)';
+      }
+      html += `<div class="matrix-cell" style="background:${bg};color:${color}" data-tooltip="${a} ∩ ${b}: ${v} shared activities">${v||'—'}</div>`;
+    });
+  });
+  html += `</div>`;
+  return html;
+}
+
+function drawActivityCategoryChart() {
+  const d = APP.data;
+  const cats = [...new Set(d.activities.map(a => a.cat))];
+  const shortened = cats.map(c => c.split('(')[0].trim().substring(0,18));
+  const datasets = ACCOUNTS.map((a, i) => ({
+    label: a,
+    data: cats.map(cat => d.activities.filter(x => x.cat===cat && x.scope[a]).length),
+    backgroundColor: ACCT_BG[i],
+    borderColor: ACCT_COLORS[i],
+    borderWidth: 1.5,
+    borderRadius: 4,
+  }));
+  const ctx = document.getElementById('chartActCat');
+  if (!ctx) return;
+  APP.charts.actCat = new Chart(ctx, {
+    type: 'bar',
+    data: { labels: shortened, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      animation: { duration: 700, easing: 'easeOutQuart' },
+      plugins: {
+        legend: { position:'top', labels: { color:'#8b949e', font:{size:10,family:"'DM Sans'"}, boxWidth:10, padding:14 } },
+        tooltip: { backgroundColor:'#161b22', borderColor:'#30363d', borderWidth:1, titleFont:{size:11}, bodyFont:{size:11} }
+      },
+      scales: {
+        x: { grid:{color:'#21262d'}, ticks:{color:'#8b949e',font:{size:9},maxRotation:35} },
+        y: { grid:{color:'#21262d'}, ticks:{color:'#8b949e',font:{size:10}}, beginAtZero:true }
+      }
+    }
+  });
+}
+
+function drawEstateChart() {
+  const d = APP.data;
+  const types = [...new Set(d.estate.map(r => r.type))];
+  const compass = types.map(t => {
+    const row = d.estate.find(r => r.type === t);
+    return row ? (row.vals.Compass || 0) : 0;
+  }).filter((_,i) => {
+    const row = d.estate.find(r => r.type === types[i]);
+    return row && (row.vals.Compass||0) > 0;
+  });
+  const filtTypes = types.filter((_,i) => {
+    const row = d.estate.find(r => r.type === types[i]);
+    return row && (row.vals.Compass||0) > 0;
+  });
+
+  const ctx = document.getElementById('chartEstate');
+  if (!ctx) return;
+  const palette = ['#13A89E','#3FB950','#6E8EFA','#F0A500','#F85149','#8B949E','#58A6FF','#BC8CFF'];
+  APP.charts.estate = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: filtTypes,
+      datasets: [{
+        data: compass,
+        backgroundColor: palette.slice(0, compass.length),
+        borderColor: '#161b22',
+        borderWidth: 2,
+        hoverOffset: 8,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      animation: { animateRotate: true, duration: 800 },
+      plugins: {
+        legend: { position:'right', labels: { color:'#8b949e', font:{size:10,family:"'DM Sans'"}, boxWidth:10, padding:10 } },
+        tooltip: { backgroundColor:'#161b22', borderColor:'#30363d', borderWidth:1 },
+        title: { display:true, text:'Compass Cloud Estate', color:'#8b949e', font:{size:10}, padding:{bottom:4} }
+      }
+    }
+  });
+}
+
+// ══════════════════════════════════════════════════════════════
+// VIEW 2: ACTIVITY EXPLORER
+// ══════════════════════════════════════════════════════════════
+function renderActivities() {
+  const d = APP.data;
+  if (!d) return;
+
+  const { account, category, complexity, automation, search } = APP.filters;
+  const cats = ['all', ...new Set(d.activities.map(a => a.cat))];
+  const comps = ['all', ...new Set(d.activities.map(a => a.comp).filter(Boolean))];
+
+  // Filter
+  let filtered = d.activities.filter(act => {
+    if (account !== 'all' && !act.scope[account]) return false;
+    if (category !== 'all' && act.cat !== category) return false;
+    if (complexity !== 'all' && act.comp !== complexity) return false;
+    if (automation === 'covered') {
+      const catKey = act.cat.toLowerCase().split(/[^a-z]/).filter(Boolean);
+      const hasCov = d.automations.some(au =>
+        catKey.some(k => (au.domain+' '+au.name).toLowerCase().includes(k))
+      );
+      if (!hasCov) return false;
+    }
+    if (automation === 'gap') {
+      const catKey = act.cat.toLowerCase().split(/[^a-z]/).filter(Boolean);
+      const hasCov = d.automations.some(au =>
+        catKey.some(k => (au.domain+' '+au.name).toLowerCase().includes(k))
+      );
+      if (hasCov) return false;
+    }
+    if (search) {
+      const q = search.toLowerCase();
+      if (!act.name.toLowerCase().includes(q) && !act.cat.toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
+
+  const totalInScope = filtered.filter(a => ACCOUNTS.some(ac => a.scope[ac])).length;
+  const coveredCount = filtered.filter(a => {
+    const catKey = a.cat.toLowerCase().split(/[^a-z]/).filter(Boolean);
+    return d.automations.some(au => catKey.some(k => (au.domain+' '+au.name).toLowerCase().includes(k)));
+  }).length;
+
+  let html = `
+  <div class="filter-bar">
+    <div class="search-wrap">
+      <input class="search-input" type="text" placeholder="Search activities…"
+        value="${search}" oninput="setFilter('search',this.value)">
+    </div>
+    <div class="filter-sep"></div>
+    <div class="filter-group">
+      <span class="filter-label">Account</span>
+      <select class="filter-select" onchange="setFilter('account',this.value)">
+        ${['all',...ACCOUNTS].map(a => `<option value="${a}" ${account===a?'selected':''}>${a==='all'?'All Accounts':a}</option>`).join('')}
+      </select>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">Category</span>
+      <select class="filter-select" onchange="setFilter('category',this.value)" style="max-width:200px">
+        ${cats.map(c => `<option value="${c}" ${category===c?'selected':''}>${c==='all'?'All Categories':c.split('(')[0].trim()}</option>`).join('')}
+      </select>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">Complexity</span>
+      <select class="filter-select" onchange="setFilter('complexity',this.value)">
+        ${comps.map(c => `<option value="${c}" ${complexity===c?'selected':''}>${c==='all'?'All Levels':c}</option>`).join('')}
+      </select>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">Automation</span>
+      <select class="filter-select" onchange="setFilter('automation',this.value)">
+        <option value="all" ${automation==='all'?'selected':''}>All</option>
+        <option value="covered" ${automation==='covered'?'selected':''}>Covered</option>
+        <option value="gap" ${automation==='gap'?'selected':''}>Gap</option>
+      </select>
+    </div>
+    <span class="result-count no-print">${filtered.length} results</span>
+  </div>
+
+  <div class="summary-bar">
+    Showing <strong>${filtered.length}</strong> of ${d.activities.length} activities ·
+    <strong>${totalInScope}</strong> in scope for at least one account ·
+    <strong>${coveredCount}</strong> have automation coverage
+  </div>
+
+  <div class="card" style="padding:0;overflow:hidden">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:40px">#</th>
+            <th>Activity</th>
+            <th style="width:80px">Complexity</th>
+            ${ACCOUNTS.map((a,i) => `<th style="color:${ACCT_COLORS[i]};width:90px">${a}</th>`).join('')}
+            <th style="width:90px">Automation</th>
+          </tr>
+        </thead>
+        <tbody>`;
+
+  let lastCat = null;
+  filtered.forEach(act => {
+    if (act.cat !== lastCat) {
+      lastCat = act.cat;
+      html += `<tr style="background:var(--surface2)">
+        <td colspan="${4 + ACCOUNTS.length + 1}" style="padding:8px 14px;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--teal)">${act.cat}</td>
+      </tr>`;
+    }
+    const catKey = act.cat.toLowerCase().split(/[^a-z]/).filter(Boolean);
+    const hasCov = d.automations.some(au => catKey.some(k => (au.domain+' '+au.name).toLowerCase().includes(k)));
+    const compBadge = act.comp === 'L1' ? 'badge-l1' : act.comp === 'L2' ? 'badge-l2' : 'badge-sme';
+
+    html += `<tr>
+      <td class="td-muted">${act.id}</td>
+      <td style="font-weight:500">${act.name}</td>
+      <td><span class="badge ${compBadge}">${act.comp}</span></td>
+      ${ACCOUNTS.map(a => `<td><span class="tick ${act.scope[a]?'tick-yes':'tick-no'}">${act.scope[a]?'✓':'·'}</span></td>`).join('')}
+      <td><span class="badge ${hasCov?'badge-covered':'badge-gap'}">${hasCov?'Covered':'Gap'}</span></td>
+    </tr>`;
+  });
+
+  html += `</tbody></table></div></div>`;
+  document.getElementById('activitiesContent').innerHTML = html;
+}
+
+function setFilter(key, val) {
+  APP.filters[key] = val;
+  renderActivities();
+}
+
+// ══════════════════════════════════════════════════════════════
+// VIEW 3: TEAM & CAPACITY
+// ══════════════════════════════════════════════════════════════
+function renderTeam() {
+  const d = APP.data;
+  if (!d) return;
+
+  const totalHC  = d.resources.length;
+  const totalFTE = d.resources.reduce((s,r) => s + (r.alloc||1), 0);
+
+  // Skill level parsing
+  const levelMap = {};
+  d.resources.forEach(r => {
+    const a = r.account;
+    if (!levelMap[a]) levelMap[a] = {L1:0,L2:0,L3:0,SME:0,DBA:0,Other:0};
+    const p = (r.primary||'').toUpperCase();
+    if (p.includes('L1')) levelMap[a].L1++;
+    else if (p.includes('L3')) levelMap[a].L3++;
+    else if (p.includes('L2')) levelMap[a].L2++;
+    else if (p.includes('SME') || p.includes('MIGRATION') || p.includes('ARCHITECT')) levelMap[a].SME++;
+    else if (p.includes('DBA') || p.includes('DATABASE')) levelMap[a].DBA++;
+    else levelMap[a].Other++;
+  });
+
+  // Avatar colors
+  const avatarPalette = ['#13A89E','#6E8EFA','#F0A500','#3FB950','#F85149','#BC8CFF'];
+  const getAvatarColor = (name) => {
+    let h = 0;
+    for (const c of name) h = (h * 31 + c.charCodeAt(0)) % avatarPalette.length;
+    return avatarPalette[h];
+  };
+
+  let html = `
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="accent-bar"></div><div class="label">Total Headcount</div><div class="value">${totalHC}</div><div class="sub-value">named resources</div></div>
+    <div class="kpi-card"><div class="accent-bar"></div><div class="label">Allocated FTE</div><div class="value teal">${totalFTE.toFixed(1)}</div><div class="sub-value">blended allocation</div></div>
+    <div class="kpi-card"><div class="accent-bar"></div><div class="label">Accounts Active</div><div class="value amber">${ACCOUNTS.filter(a=>d.fteByAccount[a]>0).length}</div><div class="sub-value">of 4 total</div></div>
+    <div class="kpi-card"><div class="accent-bar"></div><div class="label">Avg Res / FTE</div><div class="value teal">${
+      (() => {
+        const t = ACCOUNTS.reduce((s,a)=>s+(d.estateByAccount[a]||0),0);
+        return t > 0 && totalFTE > 0 ? (t/totalFTE).toFixed(1) : '—';
+      })()
+    }</div><div class="sub-value">cloud resources per FTE</div></div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:20px">
+    <div class="card">
+      <div class="section-header"><div class="section-title">Skill Level Distribution</div></div>
+      <div class="chart-box"><canvas id="chartSkills"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="section-header"><div class="section-title">Cloud Resources / Allocated FTE</div></div>
+      <div class="chart-box"><canvas id="chartRatios"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Account filter for resource list -->
+  <div class="account-chips" style="margin-bottom:14px">
+    <div class="acct-chip all active" onclick="filterTeam('all',this)">All</div>
+    ${ACCOUNTS.map((a,i) => `<div class="acct-chip" onclick="filterTeam('${a}',this)" style="--c:${ACCT_COLORS[i]}">${a}</div>`).join('')}
+  </div>
+
+  <div class="card" id="resourceListCard">`;
+
+  // Resource list
+  const groups = {};
+  d.resources.forEach(r => {
+    if (!groups[r.account]) groups[r.account] = [];
+    groups[r.account].push(r);
+  });
+
+  Object.entries(groups).forEach(([acct, people], ai) => {
+    const acctIdx = ACCOUNTS.indexOf(acct);
+    const color = acctIdx >= 0 ? ACCT_COLORS[acctIdx] : '#fff';
+    const acctFTE = people.reduce((s,r) => s+(r.alloc||1),0);
+    html += `
+    <div class="team-acct-group" data-account="${acct}">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0 8px">
+        <div style="font-family:var(--font-display);font-size:13px;font-weight:800;color:${color}">${acct}</div>
+        <div style="font-size:11px;color:var(--txt-muted)">${people.length} people · ${acctFTE.toFixed(1)} FTE</div>
+      </div>`;
+    people.forEach(r => {
+      const initials = r.name.split(' ').slice(0,2).map(n=>n[0]).join('');
+      const allocPct = Math.round((r.alloc||1)*100);
+      html += `
+      <div class="person-row">
+        <div class="person-avatar" style="background:${getAvatarColor(r.name)}">${initials}</div>
+        <div style="flex:1;min-width:0">
+          <div class="person-name">${r.name}</div>
+          <div class="person-meta">${r.band} · ${r.primary||'—'}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="alloc-bar"><div class="alloc-fill" style="width:${allocPct}%"></div></div>
+          <div class="alloc-label">${allocPct}%</div>
+        </div>
+        <div style="font-size:10px;color:var(--txt-muted);text-align:right;min-width:36px">${r.alloc.toFixed(2)} FTE</div>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+
+  html += `</div>`;
+  document.getElementById('teamContent').innerHTML = html;
+
+  // Style active chip on filter
+  document.querySelectorAll('.acct-chip').forEach(el => {
+    const a = el.onclick?.toString().match(/'([^']+)'/)?.[1] || '';
+    const color = ACCT_COLORS[ACCOUNTS.indexOf(a)];
+    if (color) el.style.setProperty('--c', color);
+  });
+
+  requestAnimationFrame(() => {
+    drawSkillChart(levelMap);
+    drawRatioChart(d);
+  });
+}
+
+function filterTeam(account, el) {
+  document.querySelectorAll('.acct-chip').forEach(e => e.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.team-acct-group').forEach(g => {
+    g.style.display = (account === 'all' || g.dataset.account === account) ? '' : 'none';
+  });
+}
+
+function drawSkillChart(levelMap) {
+  const ctx = document.getElementById('chartSkills');
+  if (!ctx) return;
+  const levels = ['L1','L2','L3','SME','DBA'];
+  const datasets = ACCOUNTS.map((a,i) => ({
+    label: a,
+    data: levels.map(l => (levelMap[a]||{})[l]||0),
+    backgroundColor: ACCT_COLORS[i],
+    borderRadius: 4,
+    barThickness: 16,
+  }));
+  APP.charts.skills = new Chart(ctx, {
+    type:'bar',
+    data:{ labels: levels, datasets },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      animation:{duration:700, easing:'easeOutQuart'},
+      plugins:{
+        legend:{ position:'top', labels:{ color:'#8b949e', font:{size:10,family:"'DM Sans'"}, boxWidth:10, padding:14 } },
+        tooltip:{ backgroundColor:'#161b22', borderColor:'#30363d', borderWidth:1 }
+      },
+      scales:{
+        x:{ grid:{color:'#21262d'}, ticks:{color:'#8b949e',font:{size:11}} },
+        y:{ grid:{color:'#21262d'}, ticks:{color:'#8b949e',font:{size:10}}, beginAtZero:true }
+      }
+    }
+  });
+}
+
+function drawRatioChart(d) {
+  const ctx = document.getElementById('chartRatios');
+  if (!ctx) return;
+  const labels = ACCOUNTS.map(a => a);
+  const ratios = ACCOUNTS.map(a => d.ratioByAccount[a]||0);
+  const colors = ACCOUNTS.map((a,i) => ACCT_COLORS[i]);
+  APP.charts.ratios = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels,
+      datasets:[{
+        label:'Resources / FTE',
+        data: ratios,
+        backgroundColor: colors.map(c => c + '33'),
+        borderColor: colors,
+        borderWidth: 2,
+        borderRadius: 6,
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      animation:{duration:700},
+      plugins:{
+        legend:{display:false},
+        tooltip:{ backgroundColor:'#161b22', borderColor:'#30363d', borderWidth:1,
+          callbacks:{ label: ctx => `${ctx.parsed.y.toFixed(1)} resources per FTE` }
+        }
+      },
+      scales:{
+        x:{ grid:{color:'#21262d'}, ticks:{color:'#8b949e',font:{size:11}} },
+        y:{ grid:{color:'#21262d'}, ticks:{color:'#8b949e',font:{size:10}}, beginAtZero:true }
+      }
+    }
+  });
+}
+
+// ══════════════════════════════════════════════════════════════
+// VIEW 4: AUTOMATION CATALOGUE
+// ══════════════════════════════════════════════════════════════
+function renderAutomation() {
+  const d = APP.data;
+  if (!d) return;
+
+  const live     = d.automations.filter(a => a.status.toLowerCase().startsWith('live') && !a.status.toLowerCase().includes('partial'));
+  const partial  = d.automations.filter(a => a.status.toLowerCase().includes('partial'));
+  const inBuild  = d.automations.filter(a => a.status.toLowerCase().includes('build'));
+
+  // Replication opportunities per account
+  const replOpps = {};
+  ACCOUNTS.forEach(a => {
+    replOpps[a] = d.automations.filter(au => {
+      const m = (au.matrix[a]||'').trim();
+      return m === '✓' || m === 'Y' || m.includes('✓');
+    }).length;
+  });
+
+  let html = `
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="accent-bar"></div><div class="label">Live Automations</div><div class="value teal">${live.length}</div><div class="sub-value">${partial.length} partially automated</div></div>
+    <div class="kpi-card"><div class="accent-bar"></div><div class="label">In Build</div><div class="value amber">${inBuild.length}</div><div class="sub-value">in active development</div></div>
+    <div class="kpi-card"><div class="accent-bar"></div><div class="label">Total Initiatives</div><div class="value">${d.automations.length}</div><div class="sub-value">catalogued</div></div>
+    <div class="kpi-card"><div class="accent-bar"></div><div class="label">Domains Covered</div><div class="value teal">${[...new Set(d.automations.map(a=>a.domain))].length}</div><div class="sub-value">distinct practice areas</div></div>
+  </div>
+
+  <!-- Replication matrix -->
+  <div class="card" style="margin-bottom:20px">
+    <div class="section-header"><div class="section-title">Replication Opportunity by Account</div></div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
+      ${ACCOUNTS.map((a,i) => {
+        const opp = replOpps[a];
+        const lv  = d.automations.filter(au=>au.matrix[a]==='Live').length;
+        return `<div style="text-align:center;padding:14px 0">
+          <div style="font-family:var(--font-display);font-size:28px;font-weight:800;color:${ACCT_COLORS[i]}">${opp}</div>
+          <div style="font-size:11px;color:var(--txt-muted);margin-top:4px">replicable</div>
+          <div style="font-size:11px;color:var(--green);font-weight:600;margin-top:2px">${lv} live</div>
+          <div style="font-size:12px;font-weight:700;color:${ACCT_COLORS[i]};margin-top:6px">${a}</div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>
+
+  <!-- Automation cards -->
+  <div class="section-header"><div class="section-title">All Automations</div></div>`;
+
+  d.automations.forEach(au => {
+    const statusBadge = au.status.toLowerCase().startsWith('live') && !au.status.toLowerCase().includes('partial')
+      ? 'badge-live' : au.status.toLowerCase().includes('partial')
+      ? 'badge-partial' : 'badge-build';
+
+    html += `
+    <div class="auto-card">
+      <div>
+        <div class="auto-title">${au.name}</div>
+        <div class="auto-desc">${au.desc}</div>
+        <div class="auto-tags">
+          <span class="badge ${statusBadge}">${au.status}</span>
+          <span class="badge badge-gap">${au.domain}</span>
+          <span style="font-size:10px;color:var(--txt-faint)">Origin: ${au.origin}</span>
+        </div>
+        <div style="font-size:10px;color:var(--txt-muted);margin-top:6px">🔧 ${au.tool}</div>
+      </div>
+      <div class="auto-matrix">
+        ${ACCOUNTS.map((a,i) => {
+          const m = (au.matrix[a]||'').trim();
+          const isLive = m === 'Live';
+          const isTick = m === '✓' || m === 'Y' || m.includes('✓');
+          const pipClass = isLive ? 'pip-live' : isTick ? 'pip-tick' : 'pip-na';
+          const sym = isLive ? '✓' : isTick ? '✓' : '—';
+          return `<div class="matrix-pip ${pipClass}" data-tooltip="${a}: ${m||'N/A'}">
+            <span style="font-size:11px">${sym}</span>
+            <span class="pip-label">${a.substring(0,3)}</span>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  });
+
+  document.getElementById('automationContent').innerHTML = html;
+}
+
+// ══════════════════════════════════════════════════════════════
+// PDF EXPORT
+// ══════════════════════════════════════════════════════════════
+function exportPDF() {
+  // Set print header content based on current view
+  const titles = {
+    overview:'Practice Overview',
+    activities:'Activity Explorer',
+    team:'Team & Capacity',
+    automation:'Automation Catalogue'
+  };
+  document.getElementById('phTitle').textContent = 'CIS Operations Intelligence — ' + (titles[APP.currentView]||'');
+  document.getElementById('phMeta').textContent = 'Generated: ' + new Date().toLocaleString() +
+    (APP.data ? ' · Source: Excel' : ' · No data loaded');
+  document.getElementById('pdfDate').textContent = new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'2-digit'});
+  window.print();
+}
+
+// ══════════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  // Keyboard shortcut P for PDF
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'p') { e.preventDefault(); exportPDF(); }
+  });
+});
+</script>
+</body>
+</html>

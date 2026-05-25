@@ -1,0 +1,47 @@
+# ─────────────────────────────────────────────────────────────────
+# CIS Ops Intelligence — Cloud Run single-container build
+# React (Node 20) → Python 3.11 slim
+# FastAPI serves both /api/* routes AND the built React SPA
+# No nginx needed — one port, one container, one Cloud Run service
+# ─────────────────────────────────────────────────────────────────
+
+# ── Stage 1: Build React frontend ────────────────────────────────
+FROM node:20-alpine AS frontend-build
+
+WORKDIR /frontend
+
+# Dependencies first for layer caching
+COPY frontend/package*.json ./
+RUN npm ci
+
+# Build the SPA
+COPY frontend/ .
+RUN npm run build
+
+# ── Stage 2: Python backend + bundled frontend ────────────────────
+FROM python:3.11-slim AS production
+
+WORKDIR /app
+
+# Install Python dependencies
+COPY backend/requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy backend source code
+COPY backend/ ./
+
+# Copy built React app into backend's serving directory
+COPY --from=frontend-build /frontend/dist ./frontend/dist
+
+# ── Environment ───────────────────────────────────────────────────
+# Cloud Run sets $PORT automatically (default 8080)
+ENV PORT=8080
+# SQLite path — DB is baked in for demo (no managed DB needed)
+ENV DATABASE_URL=sqlite:////app/cis_ops.db
+# CORS open for demo — tighten for production
+ENV CORS_ORIGINS=*
+
+EXPOSE 8080
+
+# Use shell form so $PORT is expanded at runtime
+CMD uvicorn main:app --host 0.0.0.0 --port $PORT
