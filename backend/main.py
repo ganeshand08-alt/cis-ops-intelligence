@@ -14,15 +14,13 @@ from fastapi.staticfiles import StaticFiles
 async def lifespan(app: FastAPI):
     """
     Runs after uvicorn binds to port (Cloud Run health check passes).
-    Creates DB schema if missing and seeds reference data if empty.
-    DATABASE_URL is already set by entrypoint.sh before uvicorn starts.
+    Schema is already up-to-date — Alembic ran in entrypoint.sh before uvicorn.
+    This lifespan only seeds reference data on a brand-new empty DB.
+    DATABASE_URL is set by entrypoint.sh before uvicorn starts.
     """
     try:
-        from database import create_tables, SessionLocal
-        create_tables()
-        print("Schema ready.")
-
-        from models.account import Account
+        from database import SessionLocal
+        from models.accounts import Account
         db = SessionLocal()
         try:
             count = db.query(Account).count()
