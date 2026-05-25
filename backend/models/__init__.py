@@ -7,7 +7,7 @@ from .accounts import Account
 from .activities import ActivityCategory, Activity, AccountActivityScope
 from .resources import Resource
 from .cloud_estate import CloudResourceType, CloudEstate
-from .automations import AutomationType, Automation, AutomationActivityLink, AutomationROI
+from .automations import AutomationType, Automation, AutomationActivityLink, AutomationAccountLink, AutomationROI
 from .tickets import TicketType, TicketData
 from .coefficients import EstimationCoefficient, AccountFeatureSnapshot
 from .imports import DataImport
@@ -26,6 +26,7 @@ __all__ = [
     "AutomationType",
     "Automation",
     "AutomationActivityLink",
+    "AutomationAccountLink",
     "AutomationROI",
     "TicketType",
     "TicketData",

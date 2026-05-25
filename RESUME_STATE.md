@@ -1,6 +1,33 @@
 # CIS Ops Intelligence — Session Resume State
-**Last updated:** 2026-05-25 — Session 4: Overview charts, Account Detail, theme  
-**Status:** ✅ App live and healthy. PostgreSQL persistent storage active.
+**Last updated:** 2026-05-25 — Session 5: Cloud Estate view, Automation account tagging  
+**Status:** ✅ Build passing (122 modules). Commit ready to push.
+
+---
+
+## SESSION 5 CHANGES (2026-05-25)
+
+### New Features
+- **Cloud Estate view** (`/cloud-estate`): KPI row (Total Assets, Compute VMs, Containers, Databases, Storage), stacked horizontal bar chart by account, doughnut by cloud layer, expandable per-account detail table. Accessible from sidebar and Overview Cloud Resources KPI card.
+- **Automation multi-account tagging**: Each automation can now be tagged to multiple accounts. New `automation_account_links` table (migration 004). Origin Account is now a dropdown (not a text field). Applicable accounts shown as teal pill badges on cards. Filter by account added to filter bar.
+- **Automation improvements**: Account filter in filter bar, delete confirmation modal, description snippet on cards, origin account name displayed.
+
+### Backend Changes
+- `backend/alembic/versions/004_automation_account_links.py` — new migration
+- `backend/models/automations.py` — `AutomationAccountLink` with `account` viewonly relationship
+- `backend/models/__init__.py` — exports `AutomationAccountLink`
+- `backend/routers/automations.py` — full rewrite: `automation_type` is now a name string (not ID), `AutomationOut` includes `origin_account_name`, `applicable_account_ids/names`; new link/unlink account endpoints
+
+### Frontend Changes
+- `frontend/src/views/CloudEstate.jsx` — new view (525 lines)
+- `frontend/src/views/AutomationCatalogue.jsx` — origin dropdown, applicable accounts picker, account badges, account filter, delete modal
+- `frontend/src/api/client.js` — added `linkAutomationAccount`, `unlinkAutomationAccount`, `deleteAutomation`
+- `frontend/src/App.jsx` — `/cloud-estate` route added
+- `frontend/src/components/Sidebar.jsx` — Cloud Estate nav item added
+- `frontend/src/components/Topbar.jsx` — `/cloud-estate` title added
+- `frontend/src/views/Overview.jsx` — Cloud Resources KPI navigates to `/cloud-estate`
+
+### Pending after push
+- Run `alembic upgrade head` on Cloud SQL to apply migration 004 (adds automation_account_links table)
 
 ---
 
@@ -215,3 +242,4 @@ Or: `startup.bat` (Windows) / `./startup.sh` (Mac/Linux) with Docker.
 ---
 
 *Updated by Claude — 2026-05-25 (Session 4 end)*
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  

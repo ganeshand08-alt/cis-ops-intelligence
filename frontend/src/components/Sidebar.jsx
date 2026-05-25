@@ -7,7 +7,8 @@ import { useToast } from './Toast.jsx'
 const NAV_ITEMS = [
   { icon: '🏠', label: 'Practice Overview',   path: '/'           },
   { icon: '⚡', label: 'Activity Explorer',   path: '/activities' },
-  { icon: '👥', label: 'Team & Capacity',     path: '/team'       },
+  { icon: '👥', label: 'Team & Capacity',     path: '/team'         },
+  { icon: '☁️', label: 'Cloud Estate',        path: '/cloud-estate' },
   { icon: '🤖', label: 'Automation',          path: '/automation' },
   { icon: '🎫', label: 'Ticket Intelligence', path: '/tickets'    },
   { icon: '📋', label: 'Contract Estimator',  path: '/estimator'  },

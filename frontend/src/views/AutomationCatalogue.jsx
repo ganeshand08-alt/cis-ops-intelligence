@@ -3,10 +3,14 @@ import {
   getAutomations,
   createAutomation,
   updateAutomation,
+  deleteAutomation,
   updateAutomationROI,
   linkAutomationActivity,
   unlinkAutomationActivity,
-  getActivities
+  linkAutomationAccount,
+  unlinkAutomationAccount,
+  getActivities,
+  getAccounts
 } from '../api/client.js'
 import useStore from '../store/useStore.js'
 import KpiCard from '../components/KpiCard.jsx'
@@ -15,69 +19,77 @@ import LoadingSpinner from '../components/LoadingSpinner.jsx'
 import { useToast } from '../components/Toast.jsx'
 
 const STATUS_BADGE = {
-  Live:      'badge badge-live',
+  Live:       'badge badge-live',
   'In Build': 'badge badge-build',
-  Planned:   'badge badge-planned',
-  Retired:   'badge badge-retired'
+  Planned:    'badge badge-planned',
+  Retired:    'badge badge-retired'
 }
 
 const TYPE_BADGE = {
-  AI:          'badge badge-ai',
-  Infracode:   'badge badge-infracode',
-  ClientMade:  'badge badge-clientmade'
+  AI:         'badge badge-ai',
+  Infracode:  'badge badge-infracode',
+  ClientMade: 'badge badge-clientmade'
 }
 
 const TYPE_BORDER = {
-  AI:          'var(--purple)',
-  Infracode:   'var(--teal)',
-  ClientMade:  'var(--green)'
+  AI:         'var(--purple)',
+  Infracode:  'var(--teal)',
+  ClientMade: 'var(--green)'
 }
 
 const EMPTY_FORM = {
-  name: '',
-  domain: '',
-  tool_tech: '',
-  origin: '',
-  status: 'Planned',
-  automation_type: 'Infracode',
-  description: '',
-  hours_saved_monthly: '',
+  name:                  '',
+  domain:                '',
+  tool_tech:             '',
+  origin_account_id:     '',
+  status:                'Planned',
+  automation_type:       'Infracode',
+  description:           '',
+  hours_saved_monthly:   '',
   cost_saved_monthly_usd: '',
-  error_reduction_pct: 0,
-  quality_improvement: '',
-  roi_notes: ''
+  error_reduction_pct:   0,
+  quality_improvement:   '',
+  roi_notes:             ''
 }
 
 export default function AutomationCatalogue() {
   const { showToast } = useToast()
   const editMode = useStore((s) => s.editMode)
 
-  const [automations, setAutomations] = useState([])
+  const [automations, setAutomations]     = useState([])
   const [allActivities, setAllActivities] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const [accounts, setAccounts]           = useState([])
+  const [loading, setLoading]             = useState(true)
+  const [error, setError]                 = useState(null)
 
-  // Filters
-  const [filterType, setFilterType]     = useState('')
-  const [filterStatus, setFilterStatus] = useState('')
-  const [searchText, setSearchText]     = useState('')
+  const [filterType, setFilterType]       = useState('')
+  const [filterStatus, setFilterStatus]   = useState('')
+  const [filterAccount, setFilterAccount] = useState('')
+  const [searchText, setSearchText]       = useState('')
 
-  // Modal state
-  const [modalOpen, setModalOpen]   = useState(false)
-  const [editTarget, setEditTarget] = useState(null) // null = new, object = existing
-  const [form, setForm]             = useState(EMPTY_FORM)
-  const [linkedIds, setLinkedIds]   = useState([])    // activity ids currently linked
-  const [origLinkedIds, setOrigLinkedIds] = useState([]) // to diff on save
+  const [modalOpen, setModalOpen]           = useState(false)
+  const [editTarget, setEditTarget]         = useState(null)
+  const [form, setForm]                     = useState(EMPTY_FORM)
+  const [linkedIds, setLinkedIds]           = useState([])
+  const [origLinkedIds, setOrigLinkedIds]   = useState([])
+  const [applicableIds, setApplicableIds]   = useState([])
+  const [origApplicableIds, setOrigApplicableIds] = useState([])
   const [activitySearch, setActivitySearch] = useState('')
-  const [saving, setSaving]         = useState(false)
+  const [saving, setSaving]                 = useState(false)
+  const [confirmDelete, setConfirmDelete]   = useState(null)
 
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      const [autoRes, actRes] = await Promise.all([getAutomations(), getActivities()])
+      const [autoRes, actRes, accRes] = await Promise.all([
+        getAutomations(),
+        getActivities(),
+        getAccounts()
+      ])
       setAutomations(autoRes.data || [])
       setAllActivities(actRes.data || [])
+      setAccounts(accRes.data || [])
     } catch (err) {
       setError(err.message)
       showToast(`Failed to load automations: ${err.message}`, 'error')
@@ -88,12 +100,11 @@ export default function AutomationCatalogue() {
 
   useEffect(() => { load() }, [load])
 
-  // KPIs
   const kpis = useMemo(() => {
-    const live = automations.filter((a) => a.status === 'Live').length
-    const totalHrs = automations.reduce((sum, a) => sum + (a.roi?.hours_saved_monthly || 0), 0)
-    const totalFte = automations.reduce((sum, a) => sum + (a.roi?.fte_equivalent_saved || 0), 0)
-    const domains = new Set(automations.map((a) => a.domain).filter(Boolean))
+    const live      = automations.filter((a) => a.status === 'Live').length
+    const totalHrs  = automations.reduce((sum, a) => sum + (a.roi?.hours_saved_monthly || 0), 0)
+    const totalFte  = automations.reduce((sum, a) => sum + (a.roi?.fte_equivalent_saved || 0), 0)
+    const domains   = new Set(automations.map((a) => a.domain).filter(Boolean))
     return { live, totalHrs, totalFte, domains: domains.size }
   }, [automations])
 
@@ -101,22 +112,31 @@ export default function AutomationCatalogue() {
     return automations.filter((a) => {
       if (filterType && a.automation_type !== filterType) return false
       if (filterStatus && a.status !== filterStatus) return false
+      if (filterAccount) {
+        const accId = parseInt(filterAccount)
+        const inOrigin = a.origin_account_id === accId
+        const inApplicable = (a.applicable_account_ids || []).includes(accId)
+        if (!inOrigin && !inApplicable) return false
+      }
       if (searchText) {
         const q = searchText.toLowerCase()
         if (
           !a.name?.toLowerCase().includes(q) &&
-          !a.domain?.toLowerCase().includes(q)
+          !a.domain?.toLowerCase().includes(q) &&
+          !a.description?.toLowerCase().includes(q)
         ) return false
       }
       return true
     })
-  }, [automations, filterType, filterStatus, searchText])
+  }, [automations, filterType, filterStatus, filterAccount, searchText])
 
   const openNew = () => {
     setEditTarget(null)
     setForm(EMPTY_FORM)
     setLinkedIds([])
     setOrigLinkedIds([])
+    setApplicableIds([])
+    setOrigApplicableIds([])
     setActivitySearch('')
     setModalOpen(true)
   }
@@ -127,7 +147,7 @@ export default function AutomationCatalogue() {
       name:                  auto.name || '',
       domain:                auto.domain || '',
       tool_tech:             auto.tool_tech || '',
-      origin:                auto.origin || '',
+      origin_account_id:     auto.origin_account_id ?? '',
       status:                auto.status || 'Planned',
       automation_type:       auto.automation_type || 'Infracode',
       description:           auto.description || '',
@@ -137,21 +157,24 @@ export default function AutomationCatalogue() {
       quality_improvement:   auto.roi?.quality_improvement || '',
       roi_notes:             auto.roi?.notes || ''
     })
-    const ids = (auto.linked_activities || []).map((la) => la.activity_id || la.id)
-    setLinkedIds(ids)
-    setOrigLinkedIds(ids)
+    const actIds = (auto.linked_activities || []).map((la) => la.id || la.activity_id)
+    setLinkedIds(actIds)
+    setOrigLinkedIds(actIds)
+    const appIds = auto.applicable_account_ids || []
+    setApplicableIds([...appIds])
+    setOrigApplicableIds([...appIds])
     setActivitySearch('')
     setModalOpen(true)
   }
 
-  const handleFormChange = (field, value) => {
-    setForm((f) => ({ ...f, [field]: value }))
-  }
+  const handleFormChange = (field, value) => setForm((f) => ({ ...f, [field]: value }))
 
   const toggleActivity = (actId) => {
-    setLinkedIds((prev) =>
-      prev.includes(actId) ? prev.filter((id) => id !== actId) : [...prev, actId]
-    )
+    setLinkedIds((prev) => prev.includes(actId) ? prev.filter((id) => id !== actId) : [...prev, actId])
+  }
+
+  const toggleApplicable = (accId) => {
+    setApplicableIds((prev) => prev.includes(accId) ? prev.filter((id) => id !== accId) : [...prev, accId])
   }
 
   const handleSave = async () => {
@@ -160,13 +183,13 @@ export default function AutomationCatalogue() {
     try {
       let autoId
       const coreData = {
-        name:           form.name,
-        domain:         form.domain,
-        tool_tech:      form.tool_tech,
-        origin:         form.origin,
-        status:         form.status,
-        automation_type: form.automation_type,
-        description:    form.description
+        name:              form.name,
+        domain:            form.domain || null,
+        tool_tech:         form.tool_tech || null,
+        origin_account_id: form.origin_account_id !== '' ? parseInt(form.origin_account_id) : null,
+        status:            form.status,
+        automation_type:   form.automation_type,
+        description:       form.description || null
       }
       if (editTarget) {
         await updateAutomation(editTarget.id, coreData)
@@ -176,24 +199,29 @@ export default function AutomationCatalogue() {
         autoId = res.data.id
       }
 
-      // ROI
       const roiData = {
         hours_saved_monthly:    parseFloat(form.hours_saved_monthly) || 0,
-        cost_saved_monthly_usd: parseFloat(form.cost_saved_monthly_usd) || null,
+        cost_saved_monthly_usd: form.cost_saved_monthly_usd !== '' ? parseFloat(form.cost_saved_monthly_usd) : null,
         error_reduction_pct:    parseInt(form.error_reduction_pct) || 0,
-        quality_improvement:    form.quality_improvement,
-        notes:                  form.roi_notes
+        quality_improvement:    form.quality_improvement || null,
+        notes:                  form.roi_notes || null
       }
       if (roiData.hours_saved_monthly > 0 || roiData.error_reduction_pct > 0) {
         await updateAutomationROI(autoId, roiData)
       }
 
-      // Activity links diff
       const toLink   = linkedIds.filter((id) => !origLinkedIds.includes(id))
       const toUnlink = origLinkedIds.filter((id) => !linkedIds.includes(id))
       await Promise.all([
         ...toLink.map((id) => linkAutomationActivity(autoId, id)),
         ...toUnlink.map((id) => unlinkAutomationActivity(autoId, id))
+      ])
+
+      const toLinkAcc   = applicableIds.filter((id) => !origApplicableIds.includes(id))
+      const toUnlinkAcc = origApplicableIds.filter((id) => !applicableIds.includes(id))
+      await Promise.all([
+        ...toLinkAcc.map((id) => linkAutomationAccount(autoId, id)),
+        ...toUnlinkAcc.map((id) => unlinkAutomationAccount(autoId, id))
       ])
 
       showToast(editTarget ? 'Automation updated' : 'Automation created', 'success')
@@ -206,28 +234,36 @@ export default function AutomationCatalogue() {
     }
   }
 
-  // Activity list for linker — grouped by category
+  const handleDelete = async (auto) => {
+    try {
+      await deleteAutomation(auto.id)
+      showToast('Automation deleted', 'success')
+      setConfirmDelete(null)
+      load()
+    } catch (err) {
+      showToast(`Delete failed: ${err.message}`, 'error')
+    }
+  }
+
   const activityGroups = useMemo(() => {
     const q = activitySearch.toLowerCase()
-    const filtered = allActivities.filter((a) =>
-      !q ||
-      a.name?.toLowerCase().includes(q) ||
-      a.category?.toLowerCase().includes(q)
+    const acts = allActivities.filter((a) =>
+      !q || a.name?.toLowerCase().includes(q) || a.category_name?.toLowerCase().includes(q)
     )
     const groups = {}
-    filtered.forEach((a) => {
-      const cat = a.category || 'Uncategorised'
+    acts.forEach((a) => {
+      const cat = a.category_name || 'Uncategorised'
       if (!groups[cat]) groups[cat] = []
       groups[cat].push(a)
     })
     return groups
   }, [allActivities, activitySearch])
 
-  if (loading) return <LoadingSpinner message="Loading automations…" />
+  if (loading) return <LoadingSpinner message="Loading automations..." />
   if (error) return (
     <div className="view animate-fade-in">
       <div className="error-state">
-        <span className="error-icon">⚠</span>
+        <span className="error-icon">&#9888;</span>
         <p>{error}</p>
         <button className="btn btn-teal" onClick={load}>Retry</button>
       </div>
@@ -243,29 +279,23 @@ export default function AutomationCatalogue() {
             <p>Track and manage all CIS automations across accounts</p>
           </div>
           {editMode && (
-            <button className="btn btn-teal" onClick={openNew}>
-              ＋ Add Automation
-            </button>
+            <button className="btn btn-teal" onClick={openNew}>+ Add Automation</button>
           )}
         </div>
       </div>
 
-      {/* KPI Row */}
       <div className="kpi-grid" style={{ marginBottom: '1.5rem' }}>
-        <KpiCard label="Live Automations" value={kpis.live} accentColor="var(--green)" />
-        <KpiCard label="Hours Saved / Month" value={kpis.totalHrs.toFixed(0)} subValue="across all automations" accentColor="var(--teal)" />
+        <KpiCard label="Live Automations"     value={kpis.live}                accentColor="var(--green)"  />
+        <KpiCard label="Hours Saved / Month"  value={kpis.totalHrs.toFixed(0)} subValue="across all automations" accentColor="var(--teal)" />
         <KpiCard label="FTE Equivalent Saved" value={kpis.totalFte.toFixed(2)} accentColor="var(--purple)" />
-        <KpiCard label="Domains Covered" value={kpis.domains} accentColor="var(--amber)" />
+        <KpiCard label="Domains Covered"      value={kpis.domains}             accentColor="var(--amber)"  />
       </div>
 
-      {/* Filter Bar */}
       <div className="filter-bar">
         <input
-          className="search-input"
-          type="text"
-          placeholder="Search name or domain…"
-          value={searchText}
-          onChange={(e) => setSearchText(e.target.value)}
+          className="search-input" type="text"
+          placeholder="Search name, domain or description..."
+          value={searchText} onChange={(e) => setSearchText(e.target.value)}
         />
         <select className="filter-select" value={filterType} onChange={(e) => setFilterType(e.target.value)}>
           <option value="">All Types</option>
@@ -280,12 +310,17 @@ export default function AutomationCatalogue() {
           <option value="Planned">Planned</option>
           <option value="Retired">Retired</option>
         </select>
+        <select className="filter-select" value={filterAccount} onChange={(e) => setFilterAccount(e.target.value)}>
+          <option value="">All Accounts</option>
+          {accounts.map((acc) => (
+            <option key={acc.id} value={acc.id}>{acc.name}</option>
+          ))}
+        </select>
         <span style={{ marginLeft: 'auto', fontSize: '0.78rem', color: 'var(--txt-muted)' }}>
           {filtered.length} of {automations.length}
         </span>
       </div>
 
-      {/* Cards Grid */}
       {filtered.length === 0 ? (
         <div className="error-state" style={{ minHeight: '160px' }}>
           <p>No automations match the current filters.</p>
@@ -294,32 +329,28 @@ export default function AutomationCatalogue() {
         <div className="automation-grid">
           {filtered.map((auto) => (
             <AutomationCard
-              key={auto.id}
-              auto={auto}
-              editMode={editMode}
+              key={auto.id} auto={auto} editMode={editMode}
               onEdit={() => openEdit(auto)}
+              onDelete={() => setConfirmDelete(auto)}
             />
           ))}
         </div>
       )}
 
-      {/* Edit Modal */}
       <Modal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
+        isOpen={modalOpen} onClose={() => setModalOpen(false)}
         title={editTarget ? `Edit: ${editTarget.name}` : 'New Automation'}
-        width="680px"
+        width="700px"
         footer={
           <>
             <button className="btn" onClick={() => setModalOpen(false)}>Cancel</button>
             <button className="btn btn-teal" onClick={handleSave} disabled={saving}>
-              {saving ? 'Saving…' : 'Save Automation'}
+              {saving ? 'Saving...' : 'Save Automation'}
             </button>
           </>
         }
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
-          {/* Core fields */}
           <div className="grid-2" style={{ marginBottom: '0.75rem' }}>
             <div className="form-group">
               <label className="form-label">Name *</label>
@@ -336,8 +367,13 @@ export default function AutomationCatalogue() {
               <input className="form-input" value={form.tool_tech} onChange={(e) => handleFormChange('tool_tech', e.target.value)} placeholder="e.g. Tanium, Terraform" />
             </div>
             <div className="form-group">
-              <label className="form-label">Origin</label>
-              <input className="form-input" value={form.origin} onChange={(e) => handleFormChange('origin', e.target.value)} placeholder="e.g. Compass" />
+              <label className="form-label">Origin Account</label>
+              <select className="form-select" value={form.origin_account_id} onChange={(e) => handleFormChange('origin_account_id', e.target.value)}>
+                <option value="">--- None ---</option>
+                {accounts.map((acc) => (
+                  <option key={acc.id} value={acc.id}>{acc.name}</option>
+                ))}
+              </select>
             </div>
           </div>
           <div className="grid-2" style={{ marginBottom: '0.75rem' }}>
@@ -366,19 +402,49 @@ export default function AutomationCatalogue() {
 
           <div className="divider" />
 
-          {/* Activity Linker */}
+          <div style={{ marginBottom: '1rem' }}>
+            <div className="section-header">
+              <span className="section-title">Applicable Accounts</span>
+              <span style={{ fontSize: '0.78rem', color: 'var(--txt-muted)' }}>{applicableIds.length} selected</span>
+            </div>
+            <p style={{ fontSize: '0.78rem', color: 'var(--txt-muted)', margin: '0 0 0.6rem' }}>
+              Which accounts use or benefit from this automation?
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', padding: '0.75rem', border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'var(--surface2)' }}>
+              {accounts.map((acc) => {
+                const checked = applicableIds.includes(acc.id)
+                return (
+                  <label key={acc.id} style={{
+                    display: 'flex', alignItems: 'center', gap: '0.4rem',
+                    padding: '0.3rem 0.7rem', borderRadius: '20px', cursor: 'pointer',
+                    background: checked ? 'rgba(20,184,166,0.15)' : 'var(--surface3)',
+                    border: `1px solid ${checked ? 'var(--teal)' : 'var(--border-soft)'}`,
+                    fontSize: '0.8rem', color: checked ? 'var(--teal)' : 'var(--txt-muted)',
+                    transition: 'all 0.15s'
+                  }}>
+                    <input type="checkbox" checked={checked} onChange={() => toggleApplicable(acc.id)}
+                      style={{ accentColor: 'var(--teal)', width: '13px', height: '13px' }} />
+                    {acc.name}
+                  </label>
+                )
+              })}
+              {accounts.length === 0 && (
+                <span style={{ fontSize: '0.8rem', color: 'var(--txt-faint)' }}>No accounts loaded</span>
+              )}
+            </div>
+          </div>
+
+          <div className="divider" />
+
           <div style={{ marginBottom: '1rem' }}>
             <div className="section-header">
               <span className="section-title">Linked Activities</span>
               <span style={{ fontSize: '0.78rem', color: 'var(--txt-muted)' }}>{linkedIds.length} selected</span>
             </div>
             <input
-              className="search-input"
-              style={{ width: '100%', marginBottom: '0.5rem' }}
-              type="text"
-              placeholder="Search activities…"
-              value={activitySearch}
-              onChange={(e) => setActivitySearch(e.target.value)}
+              className="search-input" style={{ width: '100%', marginBottom: '0.5rem' }}
+              type="text" placeholder="Search activities..."
+              value={activitySearch} onChange={(e) => setActivitySearch(e.target.value)}
             />
             <div style={{ maxHeight: '200px', overflowY: 'auto', border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'var(--surface2)' }}>
               {Object.entries(activityGroups).map(([cat, acts]) => (
@@ -388,17 +454,10 @@ export default function AutomationCatalogue() {
                   </div>
                   {acts.map((act) => (
                     <label key={act.id} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.4rem 0.75rem', cursor: 'pointer', borderBottom: '1px solid var(--border-soft)' }}>
-                      <input
-                        type="checkbox"
-                        checked={linkedIds.includes(act.id)}
-                        onChange={() => toggleActivity(act.id)}
-                        style={{ accentColor: 'var(--teal)' }}
-                      />
+                      <input type="checkbox" checked={linkedIds.includes(act.id)} onChange={() => toggleActivity(act.id)} style={{ accentColor: 'var(--teal)' }} />
                       <span style={{ fontSize: '0.82rem', color: 'var(--txt)' }}>
                         {act.name}
-                        {act.complexity && (
-                          <span style={{ marginLeft: '0.4rem', fontSize: '0.7rem', color: 'var(--txt-muted)' }}>[{act.complexity}]</span>
-                        )}
+                        {act.complexity && <span style={{ marginLeft: '0.4rem', fontSize: '0.7rem', color: 'var(--txt-muted)' }}>[{act.complexity}]</span>}
                       </span>
                     </label>
                   ))}
@@ -412,7 +471,6 @@ export default function AutomationCatalogue() {
 
           <div className="divider" />
 
-          {/* ROI */}
           <div>
             <div className="section-title" style={{ marginBottom: '0.75rem' }}>ROI</div>
             <div className="grid-2" style={{ marginBottom: '0.75rem' }}>
@@ -440,90 +498,112 @@ export default function AutomationCatalogue() {
           </div>
         </div>
       </Modal>
+
+      <Modal
+        isOpen={!!confirmDelete} onClose={() => setConfirmDelete(null)}
+        title="Delete Automation" width="420px"
+        footer={
+          <>
+            <button className="btn" onClick={() => setConfirmDelete(null)}>Cancel</button>
+            <button className="btn" style={{ background: '#ef4444', color: '#fff' }} onClick={() => handleDelete(confirmDelete)}>Delete</button>
+          </>
+        }
+      >
+        <p style={{ color: 'var(--txt-muted)', fontSize: '0.9rem' }}>
+          Are you sure you want to delete <strong style={{ color: 'var(--txt)' }}>{confirmDelete?.name}</strong>? This cannot be undone.
+        </p>
+      </Modal>
     </div>
   )
 }
 
-function AutomationCard({ auto, editMode, onEdit }) {
+function AutomationCard({ auto, editMode, onEdit, onDelete }) {
   const borderColor = TYPE_BORDER[auto.automation_type] || 'var(--border)'
-  const linked = auto.linked_activities || []
-  const roi = auto.roi || {}
+  const linked      = auto.linked_activities || []
+  const roi         = auto.roi || {}
 
   return (
-    <div
-      className="automation-card"
-      style={{ borderLeftColor: borderColor }}
-    >
-      {/* Header row */}
+    <div className="automation-card" style={{ borderLeftColor: borderColor }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.5rem' }}>
         <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-          {auto.automation_type && (
-            <span className={TYPE_BADGE[auto.automation_type] || 'badge'}>{auto.automation_type}</span>
-          )}
-          {auto.status && (
-            <span className={STATUS_BADGE[auto.status] || 'badge'}>{auto.status}</span>
-          )}
+          {auto.automation_type && <span className={TYPE_BADGE[auto.automation_type] || 'badge'}>{auto.automation_type}</span>}
+          {auto.status && <span className={STATUS_BADGE[auto.status] || 'badge'}>{auto.status}</span>}
         </div>
         {editMode && (
-          <button className="btn btn-ghost" style={{ padding: '0.2rem 0.6rem', fontSize: '0.78rem' }} onClick={onEdit}>
-            ✎ Edit
-          </button>
+          <div style={{ display: 'flex', gap: '0.3rem' }}>
+            <button className="btn btn-ghost" style={{ padding: '0.2rem 0.6rem', fontSize: '0.78rem' }} onClick={onEdit}>
+              &#9998; Edit
+            </button>
+            <button className="btn btn-ghost" style={{ padding: '0.2rem 0.6rem', fontSize: '0.78rem', color: '#ef4444' }} onClick={onDelete}>
+              &#128465;
+            </button>
+          </div>
         )}
       </div>
 
-      {/* Name */}
       <h3 style={{ fontSize: '0.98rem', fontWeight: 700, marginBottom: '0.3rem', color: 'var(--txt)' }}>
         {auto.name}
       </h3>
 
-      {/* Meta */}
-      <div style={{ fontSize: '0.78rem', color: 'var(--txt-muted)', marginBottom: '0.2rem' }}>
-        {auto.domain && <span>Domain: {auto.domain}</span>}
+      <div style={{ fontSize: '0.78rem', color: 'var(--txt-muted)', marginBottom: '0.4rem' }}>
+        {auto.domain && <span>Domain: <strong style={{ color: 'var(--txt)' }}>{auto.domain}</strong></span>}
         {auto.domain && auto.tool_tech && <span style={{ margin: '0 0.4rem', color: 'var(--txt-faint)' }}>·</span>}
-        {auto.tool_tech && <span>Tool: {auto.tool_tech}</span>}
+        {auto.tool_tech && <span>Tool: <strong style={{ color: 'var(--txt)' }}>{auto.tool_tech}</strong></span>}
       </div>
-      {auto.origin && (
-        <div style={{ fontSize: '0.75rem', color: 'var(--txt-faint)', marginBottom: '0.75rem' }}>
-          Origin: {auto.origin}
+
+      {auto.origin_account_name && (
+        <div style={{ fontSize: '0.75rem', color: 'var(--txt-faint)', marginBottom: '0.5rem' }}>
+          <span style={{ marginRight: '0.3rem' }}>&#127970;</span>
+          Origin: <span style={{ color: 'var(--teal)', fontWeight: 600 }}>{auto.origin_account_name}</span>
         </div>
       )}
 
-      {/* Linked activities */}
+      {(auto.applicable_account_names || []).length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem', marginBottom: '0.6rem' }}>
+          {auto.applicable_account_names.map((name) => (
+            <span key={name} style={{
+              fontSize: '0.7rem', padding: '0.15rem 0.55rem', borderRadius: '20px',
+              background: 'rgba(20,184,166,0.12)', color: 'var(--teal)',
+              border: '1px solid rgba(20,184,166,0.3)', fontWeight: 500
+            }}>
+              {name}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {auto.description && (
+        <p style={{ fontSize: '0.78rem', color: 'var(--txt-muted)', marginBottom: '0.6rem', lineHeight: 1.5 }}>
+          {auto.description.length > 120 ? auto.description.slice(0, 117) + '...' : auto.description}
+        </p>
+      )}
+
       {linked.length > 0 && (
         <>
-          <div className="divider" style={{ margin: '0.6rem 0' }} />
-          <div style={{ fontSize: '0.78rem', color: 'var(--txt-muted)', marginBottom: '0.4rem', fontWeight: 600 }}>
-            Linked Activities ({linked.length}):
+          <div className="divider" style={{ margin: '0.5rem 0' }} />
+          <div style={{ fontSize: '0.75rem', color: 'var(--txt-muted)', marginBottom: '0.3rem', fontWeight: 600 }}>
+            Linked Activities ({linked.length})
           </div>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
             {linked.slice(0, 4).map((la, i) => (
-              <li key={i} style={{ fontSize: '0.78rem', color: 'var(--txt-muted)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <span style={{ color: 'var(--teal)', fontSize: '0.7rem' }}>•</span>
-                {la.name || la.activity_id}
-                {la.complexity && <span style={{ color: 'var(--txt-faint)', fontSize: '0.7rem' }}>[{la.complexity}]</span>}
+              <li key={i} style={{ fontSize: '0.77rem', color: 'var(--txt-muted)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <span style={{ color: 'var(--teal)', fontSize: '0.7rem' }}>&#8226;</span>
+                {la.name || `Activity #${la.id}`}
+                {la.complexity && <span style={{ color: 'var(--txt-faint)', fontSize: '0.68rem' }}>[{la.complexity}]</span>}
               </li>
             ))}
-            {linked.length > 4 && (
-              <li style={{ fontSize: '0.72rem', color: 'var(--txt-faint)' }}>…and {linked.length - 4} more</li>
-            )}
+            {linked.length > 4 && <li style={{ fontSize: '0.72rem', color: 'var(--txt-faint)' }}>...and {linked.length - 4} more</li>}
           </ul>
         </>
       )}
 
-      {/* ROI */}
       {(roi.hours_saved_monthly || roi.error_reduction_pct || roi.quality_improvement) && (
         <>
           <div className="divider" style={{ margin: '0.6rem 0' }} />
           <div style={{ fontSize: '0.78rem', color: 'var(--txt-muted)', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'baseline' }}>
-            {roi.hours_saved_monthly > 0 && (
-              <span style={{ fontWeight: 600, color: 'var(--teal)' }}>{roi.hours_saved_monthly} hrs/mo</span>
-            )}
-            {roi.fte_equivalent_saved > 0 && (
-              <span>{roi.fte_equivalent_saved.toFixed(2)} FTE saved</span>
-            )}
-            {roi.error_reduction_pct > 0 && (
-              <span>Error reduction: {roi.error_reduction_pct}%</span>
-            )}
+            {roi.hours_saved_monthly > 0 && <span style={{ fontWeight: 600, color: 'var(--teal)' }}>{roi.hours_saved_monthly} hrs/mo</span>}
+            {roi.fte_equivalent_saved > 0 && <span>{roi.fte_equivalent_saved.toFixed(2)} FTE saved</span>}
+            {roi.error_reduction_pct > 0 && <span>Error &#8595; {roi.error_reduction_pct}%</span>}
           </div>
           {roi.quality_improvement && (
             <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: 'var(--txt-faint)', fontStyle: 'italic' }}>

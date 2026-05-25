@@ -5,8 +5,9 @@ import useStore from '../store/useStore.js'
 const ROUTE_TITLES = {
   '/':           'Practice Overview',
   '/activities': 'Activity Explorer',
-  '/team':       'Team & Capacity',
-  '/automation': 'Automation Catalogue',
+  '/team':          'Team & Capacity',
+  '/cloud-estate':  'Cloud Estate',
+  '/automation':    'Automation Catalogue',
   '/tickets':    'Ticket Intelligence',
   '/estimator':  'Contract Estimator',
   '/settings':   'Settings'

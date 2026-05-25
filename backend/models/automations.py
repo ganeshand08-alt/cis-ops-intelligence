@@ -67,6 +67,9 @@ class Automation(Base, TimestampMixin):
     roi: Mapped[Optional["AutomationROI"]] = relationship(
         "AutomationROI", back_populates="automation", uselist=False, cascade="all, delete-orphan"
     )
+    account_links: Mapped[List["AutomationAccountLink"]] = relationship(
+        "AutomationAccountLink", back_populates="automation", cascade="all, delete-orphan"
+    )
 
     def __repr__(self) -> str:
         return f"<Automation id={self.id} name={self.name!r} status={self.status}>"
@@ -93,6 +96,30 @@ class AutomationActivityLink(Base):
         return (
             f"<AutomationActivityLink automation_id={self.automation_id} "
             f"activity_id={self.activity_id}>"
+        )
+
+
+class AutomationAccountLink(Base):
+    __tablename__ = "automation_account_links"
+
+    automation_id: Mapped[int] = mapped_column(
+        ForeignKey("automations.id", ondelete="CASCADE"), primary_key=True
+    )
+    account_id: Mapped[int] = mapped_column(
+        ForeignKey("accounts.id", ondelete="CASCADE"), primary_key=True
+    )
+
+    automation: Mapped["Automation"] = relationship(
+        "Automation", back_populates="account_links"
+    )
+    account: Mapped["Account"] = relationship(
+        "Account", viewonly=True
+    )
+
+    def __repr__(self) -> str:
+        return (
+            f"<AutomationAccountLink automation_id={self.automation_id} "
+            f"account_id={self.account_id}>"
         )
 
 

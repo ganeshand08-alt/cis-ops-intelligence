@@ -48,12 +48,17 @@ export const updateCloudEstate = (accountId, resourceTypeId, quantity) =>
 export const getAutomations           = (params)                   => api.get('/automations', { params })
 export const createAutomation         = (data)                     => api.post('/automations', data)
 export const updateAutomation         = (id, data)                 => api.patch(`/automations/${id}`, data)
+export const deleteAutomation         = (id)                       => api.delete(`/automations/${id}`)
 export const linkAutomationActivity   = (automationId, activityId) =>
   api.post(`/automations/${automationId}/link-activity`, { activity_id: activityId })
 export const unlinkAutomationActivity = (automationId, activityId) =>
   api.delete(`/automations/${automationId}/link-activity/${activityId}`)
 export const updateAutomationROI      = (automationId, data)       =>
   api.put(`/automations/${automationId}/roi`, data)
+export const linkAutomationAccount    = (automationId, accountId)  =>
+  api.post(`/automations/${automationId}/accounts/${accountId}`)
+export const unlinkAutomationAccount  = (automationId, accountId)  =>
+  api.delete(`/automations/${automationId}/accounts/${accountId}`)
 
 // ── Tickets ──────────────────────────────────────────────────
 export const getTickets    = (accountId)       => api.get(`/tickets/${accountId}`)

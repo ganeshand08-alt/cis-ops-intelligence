@@ -9,6 +9,7 @@ import TicketIntelligence from './views/TicketIntelligence.jsx'
 import ContractEstimator from './views/ContractEstimator.jsx'
 import Settings from './views/Settings.jsx'
 import AccountDetail from './views/AccountDetail.jsx'
+import CloudEstate from './views/CloudEstate.jsx'
 
 export default function App() {
   return (
@@ -18,6 +19,7 @@ export default function App() {
           <Route index element={<Overview />} />
           <Route path="activities" element={<ActivityExplorer />} />
           <Route path="team" element={<TeamCapacity />} />
+          <Route path="cloud-estate" element={<CloudEstate />} />
           <Route path="automation" element={<AutomationCatalogue />} />
           <Route path="tickets" element={<TicketIntelligence />} />
           <Route path="estimator" element={<ContractEstimator />} />

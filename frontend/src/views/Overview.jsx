@@ -322,7 +322,7 @@ export default function Overview() {
           subValue="managed assets"
           accentColor="var(--purple)"
           className="kpi-clickable"
-          onClick={() => navigate('/team')}
+          onClick={() => navigate('/cloud-estate')}
         />
         <KpiCard
           label="Automations Live"
