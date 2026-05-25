@@ -67,8 +67,8 @@ jobs:
             --set-env-vars "CORS_ORIGINS=*,SECRET_KEY=${{ secrets.SECRET_KEY }}" \
             --quiet
           # Cloud SQL flags — uncomment after Cloud SQL setup is complete:
-          # --add-cloudsql-instances cis-ops-intelligence:asia-south1:cis-ops-db
-          # --set-secrets DATABASE_URL=DATABASE_URL:latest
+            --add-cloudsql-instances cis-ops-intelligence:asia-south1:cis-ops-db
+            --set-secrets DATABASE_URL=DATABASE_URL:latest
 
       - name: Print live URL
         run: |
