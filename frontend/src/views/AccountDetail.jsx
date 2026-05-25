@@ -1,0 +1,430 @@
+import React, { useEffect, useState, useCallback } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  Tooltip,
+  Legend,
+} from 'chart.js'
+import { Bar } from 'react-chartjs-2'
+import {
+  getAccounts,
+  getResources,
+  getCloudEstate,
+  getTickets,
+  getActivities,
+  getAutomations,
+} from '../api/client.js'
+import LoadingSpinner from '../components/LoadingSpinner.jsx'
+import { useToast } from '../components/Toast.jsx'
+
+ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend)
+
+// ─── Helpers ───────────────────────────────────────────────────────────────
+function KpiMini({ label, value, sub, accent }) {
+  return (
+    <div className="kpi-mini">
+      <span className="kpi-mini-label" style={{ color: accent || 'var(--teal)' }}>{label}</span>
+      <span className="kpi-mini-value">{value ?? '—'}</span>
+      {sub && <span className="kpi-mini-sub">{sub}</span>}
+    </div>
+  )
+}
+
+function SectionHeader({ title, count }) {
+  return (
+    <div className="detail-section-header">
+      <span>{title}</span>
+      {count != null && (
+        <span style={{
+          fontSize: '0.7rem',
+          background: 'var(--surface3)',
+          color: 'var(--txt-muted)',
+          padding: '0.15rem 0.55rem',
+          borderRadius: 20,
+          fontWeight: 600,
+        }}>
+          {count}
+        </span>
+      )}
+    </div>
+  )
+}
+
+function StatusPill({ status }) {
+  const colours = {
+    Live: { bg: 'rgba(74,222,128,.12)', fg: 'var(--green)' },
+    'In Build': { bg: 'rgba(56,189,248,.12)', fg: 'var(--sky)' },
+    Planned: { bg: 'rgba(212,144,15,.12)', fg: 'var(--amber)' },
+    Active: { bg: 'rgba(74,222,128,.12)', fg: 'var(--green)' },
+  }
+  const c = colours[status] || { bg: 'var(--surface3)', fg: 'var(--txt-muted)' }
+  return (
+    <span style={{
+      display: 'inline-block',
+      padding: '0.15rem 0.55rem',
+      borderRadius: 20,
+      fontSize: '0.7rem',
+      fontWeight: 600,
+      background: c.bg,
+      color: c.fg,
+    }}>
+      {status}
+    </span>
+  )
+}
+
+// ─── Main component ────────────────────────────────────────────────────────
+export default function AccountDetail() {
+  const { id }       = useParams()
+  const navigate     = useNavigate()
+  const { showToast } = useToast()
+
+  const [loading,     setLoading]     = useState(true)
+  const [error,       setError]       = useState(null)
+  const [account,     setAccount]     = useState(null)
+  const [resources,   setResources]   = useState([])
+  const [estate,      setEstate]      = useState([])
+  const [tickets,     setTickets]     = useState([])
+  const [activities,  setActivities]  = useState([])
+  const [automations, setAutomations] = useState([])
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const accountId = parseInt(id, 10)
+      const [accRes, resRes, estateRes, ticketRes, actRes, autoRes] = await Promise.allSettled([
+        getAccounts(),
+        getResources({ account_id: accountId }),
+        getCloudEstate(accountId),
+        getTickets(accountId),
+        getActivities({ account_id: accountId, in_scope: true }),
+        getAutomations({ account_id: accountId }),
+      ])
+
+      // Find the account from the accounts list
+      if (accRes.status === 'fulfilled') {
+        const found = (accRes.value.data || []).find(a => a.id === accountId)
+        if (!found) { setError('Account not found'); return }
+        setAccount(found)
+      }
+
+      if (resRes.status === 'fulfilled') setResources(resRes.value.data || [])
+      if (estateRes.status === 'fulfilled') setEstate(estateRes.value.data || [])
+      if (ticketRes.status === 'fulfilled') setTickets(ticketRes.value.data || [])
+      if (actRes.status === 'fulfilled') setActivities((actRes.value.data || []).filter(a => a.in_scope))
+      if (autoRes.status === 'fulfilled') setAutomations(autoRes.value.data || [])
+    } catch (err) {
+      setError(err.message)
+      showToast('Failed to load account: ' + err.message, 'error')
+    } finally {
+      setLoading(false)
+    }
+  }, [id])
+
+  useEffect(() => { load() }, [load])
+
+  if (loading) return <LoadingSpinner message="Loading account detail…" />
+  if (error || !account) return (
+    <div className="view animate-fade-in">
+      <div className="error-state">
+        <span className="error-icon">!</span>
+        <p>{error || 'Account not found'}</p>
+        <button className="btn btn-teal" onClick={() => navigate('/')}>← Back to Overview</button>
+      </div>
+    </div>
+  )
+
+  // ── Derived ────────────────────────────────────────────────────────────────
+  // `activities` is already filtered to in_scope=true from the API call
+  const inScopeActivities = activities
+  const billableResources = resources.filter(r => !r.is_customer_side)
+  const totalFTE          = billableResources.reduce((s, r) => s + (r.allocation_fte || 0), 0)
+  const totalTickets      = tickets.reduce((s, t) => s + (t.volume || 0), 0)
+  const totalEffortFTE    = tickets.reduce((s, t) => s + ((t.volume || 0) * (t.effort_hrs || 0)), 0) / 160
+
+  // Cloud estate — non-zero rows sorted by quantity desc
+  const estateRows = (Array.isArray(estate) ? estate : [])
+    .filter(e => (e.quantity || 0) > 0)
+    .sort((a, b) => (b.quantity || 0) - (a.quantity || 0))
+
+  // Ticket chart
+  const ticketChartData = tickets.length > 0 ? {
+    labels: tickets.map(t => t.ticket_type),
+    datasets: [{
+      label: 'Volume',
+      data: tickets.map(t => t.volume || 0),
+      backgroundColor: 'rgba(20,184,166,0.75)',
+      borderRadius: 4,
+      borderSkipped: false,
+    }],
+  } : null
+
+  const ticketChartOpts = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { enabled: true } },
+    scales: {
+      x: {
+        ticks: { color: 'var(--txt-muted)', font: { size: 10 }, maxRotation: 45 },
+        grid: { color: 'rgba(255,255,255,0.04)' },
+      },
+      y: {
+        ticks: { color: 'var(--txt-muted)', font: { size: 11 } },
+        grid: { color: 'rgba(255,255,255,0.06)' },
+        beginAtZero: true,
+      },
+    },
+  }
+
+  // Activities grouped by category
+  const inScopeActivities = activities.filter(a => a.in_scope)
+  const actByCategory = inScopeActivities.reduce((acc, a) => {
+    const cat = a.category_name || 'Other'
+    if (!acc[cat]) acc[cat] = []
+    acc[cat].push(a)
+    return acc
+  }, {})
+
+  return (
+    <div className="view animate-fade-in">
+
+      {/* ── Back nav ──────────────────────────────────────────────────── */}
+      <button
+        className="btn btn-ghost"
+        onClick={() => navigate('/')}
+        style={{ marginBottom: '1rem', alignSelf: 'flex-start', fontSize: '0.82rem' }}
+      >
+        ← Practice Overview
+      </button>
+
+      {/* ── Hero ──────────────────────────────────────────────────────── */}
+      <div className="account-hero" style={{ marginBottom: '1.5rem' }}>
+        <div className="account-avatar">
+          {account.name?.[0]?.toUpperCase() || '?'}
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <h2 className="account-name">{account.name}</h2>
+            <StatusPill status={account.status} />
+          </div>
+          <div className="account-meta">
+            {account.cloud_primary && (
+              <span className="info-pill">☁ {account.cloud_primary}</span>
+            )}
+            {account.contract_type && (
+              <span className="info-pill">📄 {account.contract_type}</span>
+            )}
+            {account.notes && (
+              <span style={{ fontSize: '0.78rem', color: 'var(--txt-muted)', fontStyle: 'italic' }}>
+                {account.notes}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* ── KPI mini-grid ─────────────────────────────────────────────── */}
+      <div className="kpi-mini-grid" style={{ marginBottom: '1.5rem' }}>
+        <KpiMini label="Billable FTE" value={totalFTE.toFixed(1)} sub={`${billableResources.length} resources`} accent="var(--teal)" />
+        <KpiMini label="Activities in Scope" value={account.activities ?? inScopeActivities.length} sub="of all defined activities" accent="var(--amber)" />
+        <KpiMini label="Automations Live" value={account.automations ?? automations.filter(a => a.status === 'Live').length} sub="active automations" accent="var(--green)" />
+        <KpiMini label="Cloud Resources" value={(account.cloud_resources ?? estateRows.reduce((s, e) => s + e.quantity, 0)).toLocaleString()} sub="managed assets" accent="var(--purple)" />
+        <KpiMini label="Monthly Tickets" value={totalTickets > 0 ? totalTickets.toLocaleString() : '—'} sub={totalTickets > 0 ? `≈ ${totalEffortFTE.toFixed(1)} FTE effort` : 'No ticket data'} accent="var(--sky)" />
+      </div>
+
+      {/* ── Detail grid ───────────────────────────────────────────────── */}
+      <div className="detail-grid">
+
+        {/* Automations */}
+        <div className="detail-section">
+          <SectionHeader title="Automations" count={automations.length} />
+          <div className="detail-section-body">
+            {automations.length === 0 ? (
+              <p className="detail-empty">No automations recorded for this account.</p>
+            ) : (
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr>
+                    {['Name', 'Type', 'Status', 'Linked Activities'].map(col => (
+                      <th key={col} style={{
+                        padding: '0.5rem 0.75rem',
+                        textAlign: 'left',
+                        fontSize: '0.67rem',
+                        fontWeight: 600,
+                        letterSpacing: '0.05em',
+                        textTransform: 'uppercase',
+                        color: 'var(--txt-muted)',
+                        borderBottom: '1px solid var(--border)',
+                      }}>{col}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {automations.map((auto, i) => (
+                    <tr key={auto.id || i} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                      <td style={{ padding: '0.6rem 0.75rem', fontWeight: 600, color: 'var(--txt)', fontSize: '0.82rem' }}>
+                        {auto.name}
+                      </td>
+                      <td style={{ padding: '0.6rem 0.75rem', fontSize: '0.8rem', color: 'var(--txt-muted)' }}>
+                        {auto.tool_tech || auto.domain || '—'}
+                      </td>
+                      <td style={{ padding: '0.6rem 0.75rem' }}>
+                        <StatusPill status={auto.status || 'Unknown'} />
+                      </td>
+                      <td style={{ padding: '0.6rem 0.75rem', fontSize: '0.78rem', color: 'var(--txt-muted)' }}>
+                        {auto.linked_activities != null ? auto.linked_activities.length : '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+
+        {/* Cloud Estate */}
+        <div className="detail-section">
+          <SectionHeader title="Cloud Estate" count={estateRows.length > 0 ? estateRows.length + ' types' : undefined} />
+          <div className="detail-section-body">
+            {estateRows.length === 0 ? (
+              <p className="detail-empty">No cloud estate data for this account.</p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                {estateRows.map((e, i) => (
+                  <div key={i} className="detail-row">
+                    <span style={{ fontSize: '0.82rem', color: 'var(--txt)', fontWeight: 500 }}>
+                      {e.resource_type_name || e.resource_type || e.type || `Resource ${i + 1}`}
+                    </span>
+                    <span style={{
+                      fontWeight: 700,
+                      color: 'var(--teal)',
+                      fontSize: '0.9rem',
+                      fontFamily: 'var(--font-display)',
+                    }}>
+                      {(e.quantity || 0).toLocaleString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Team Roster */}
+        <div className="detail-section">
+          <SectionHeader title="Team Roster" count={billableResources.length} />
+          <div className="detail-section-body">
+            {billableResources.length === 0 ? (
+              <p className="detail-empty">No resources assigned to this account.</p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                {billableResources.map((r, i) => (
+                  <div key={r.id || i} className="detail-row">
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: '0.82rem', color: 'var(--txt)' }}>{r.name}</div>
+                      <div style={{ fontSize: '0.73rem', color: 'var(--txt-muted)', marginTop: '0.1rem' }}>
+                        {[r.band, r.primary_skill, r.track].filter(Boolean).join(' · ')}
+                      </div>
+                    </div>
+                    <span style={{
+                      fontSize: '0.8rem',
+                      fontWeight: 700,
+                      color: 'var(--txt-muted)',
+                      fontFamily: 'var(--font-display)',
+                    }}>
+                      {(r.allocation_fte || 0).toFixed(1)} FTE
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Ticket Breakdown */}
+        <div className="detail-section">
+          <SectionHeader title="Ticket Breakdown" count={tickets.length > 0 ? `${totalTickets} tickets` : undefined} />
+          <div className="detail-section-body">
+            {tickets.length === 0 ? (
+              <p className="detail-empty">No ticket data — upload via Settings → Import → Ticket Data.</p>
+            ) : (
+              <>
+                <div style={{ height: 180, marginBottom: '0.75rem' }}>
+                  <Bar data={ticketChartData} options={ticketChartOpts} />
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', marginTop: '0.5rem' }}>
+                  {tickets
+                    .filter(t => (t.volume || 0) > 0)
+                    .sort((a, b) => (b.volume || 0) - (a.volume || 0))
+                    .map((t, i) => {
+                      const fteEst = ((t.volume || 0) * (t.effort_hrs || 0)) / 160
+                      return (
+                        <div key={i} className="detail-row">
+                          <span style={{ fontSize: '0.79rem', color: 'var(--txt)' }}>{t.ticket_type}</span>
+                          <div style={{ textAlign: 'right' }}>
+                            <span style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--teal)' }}>
+                              {t.volume}
+                            </span>
+                            {t.effort_hrs > 0 && (
+                              <span style={{ fontSize: '0.7rem', color: 'var(--txt-muted)', marginLeft: '0.4rem' }}>
+                                ≈ {fteEst.toFixed(2)} FTE
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      )
+                    })}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Activities in Scope */}
+        {inScopeActivities.length > 0 && (
+          <div className="detail-section" style={{ gridColumn: '1 / -1' }}>
+            <SectionHeader title="Activities in Scope" count={inScopeActivities.length} />
+            <div className="detail-section-body">
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+                gap: '0.5rem',
+              }}>
+                {Object.entries(actByCategory).sort().map(([cat, acts]) => (
+                  <div key={cat} style={{
+                    background: 'var(--surface3)',
+                    borderRadius: 'var(--radius)',
+                    padding: '0.65rem 0.85rem',
+                  }}>
+                    <div style={{
+                      fontSize: '0.69rem',
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.05em',
+                      color: 'var(--teal)',
+                      marginBottom: '0.4rem',
+                    }}>
+                      {cat} ({acts.length})
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                      {acts.map((a, i) => (
+                        <span key={i} style={{ fontSize: '0.77rem', color: 'var(--txt-muted)' }}>
+                          {a.name || a.activity_name || a.description || `Activity ${i + 1}`}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+      </div>
+    </div>
+  )
+}

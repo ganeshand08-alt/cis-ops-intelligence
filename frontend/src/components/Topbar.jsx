@@ -1,5 +1,5 @@
 import React from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import useStore from '../store/useStore.js'
 
 const ROUTE_TITLES = {
@@ -12,13 +12,27 @@ const ROUTE_TITLES = {
   '/settings':   'Settings'
 }
 
-export default function Topbar({ onAddAccount, onSaveChanges, saving }) {
-  const location = useLocation()
-  const editMode     = useStore((s) => s.editMode)
-  const toggleEdit   = useStore((s) => s.toggleEditMode)
-  const toggleSidebar= useStore((s) => s.toggleSidebar)
+function useDynamicTitle(pathname, accounts) {
+  if (pathname === '/') return ROUTE_TITLES['/']
+  const accountMatch = pathname.match(/^\/accounts\/(\d+)$/)
+  if (accountMatch) {
+    const id = parseInt(accountMatch[1], 10)
+    const acc = (accounts || []).find(a => a.id === id)
+    return acc ? acc.name : 'Account Detail'
+  }
+  return ROUTE_TITLES[pathname] || 'CIS Ops Intelligence'
+}
 
-  const title = ROUTE_TITLES[location.pathname] || 'CIS Ops Intelligence'
+export default function Topbar({ onAddAccount, onSaveChanges, saving }) {
+  const location      = useLocation()
+  const navigate      = useNavigate()
+  const editMode      = useStore((s) => s.editMode)
+  const toggleEdit    = useStore((s) => s.toggleEditMode)
+  const toggleSidebar = useStore((s) => s.toggleSidebar)
+  const accounts      = useStore((s) => s.accounts)
+
+  const title            = useDynamicTitle(location.pathname, accounts)
+  const isAccountDetail  = /^\/accounts\/\d+$/.test(location.pathname)
 
   return (
     <header
@@ -45,6 +59,18 @@ export default function Topbar({ onAddAccount, onSaveChanges, saving }) {
       >
         ☰
       </button>
+
+      {/* Back button on account detail */}
+      {isAccountDetail && (
+        <button
+          className="btn btn-ghost"
+          onClick={() => navigate('/')}
+          style={{ padding: '0.35rem 0.6rem', fontSize: '0.8rem' }}
+          title="Back to Practice Overview"
+        >
+          ←
+        </button>
+      )}
 
       {/* Page title */}
       <h1

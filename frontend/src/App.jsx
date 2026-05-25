@@ -8,6 +8,7 @@ import AutomationCatalogue from './views/AutomationCatalogue.jsx'
 import TicketIntelligence from './views/TicketIntelligence.jsx'
 import ContractEstimator from './views/ContractEstimator.jsx'
 import Settings from './views/Settings.jsx'
+import AccountDetail from './views/AccountDetail.jsx'
 
 export default function App() {
   return (
@@ -21,6 +22,7 @@ export default function App() {
           <Route path="tickets" element={<TicketIntelligence />} />
           <Route path="estimator" element={<ContractEstimator />} />
           <Route path="settings" element={<Settings />} />
+          <Route path="accounts/:id" element={<AccountDetail />} />
         </Route>
       </Routes>
     </BrowserRouter>

@@ -1,6 +1,6 @@
 import React from 'react'
 
-export default function KpiCard({ label, value, subValue, accentColor, delta, deltaType }) {
+export default function KpiCard({ label, value, subValue, accentColor, delta, deltaType, onClick, className }) {
   const accent = accentColor || 'var(--teal)'
 
   const deltaColor = deltaType === 'positive'
@@ -13,6 +13,8 @@ export default function KpiCard({ label, value, subValue, accentColor, delta, de
 
   return (
     <div
+      className={className}
+      onClick={onClick}
       style={{
         background: 'var(--surface)',
         border: '1px solid var(--border)',
@@ -23,7 +25,8 @@ export default function KpiCard({ label, value, subValue, accentColor, delta, de
         display: 'flex',
         flexDirection: 'column',
         gap: '0.35rem',
-        transition: 'border-color 0.2s, box-shadow 0.2s'
+        transition: 'border-color 0.2s, box-shadow 0.2s, transform 0.15s',
+        cursor: onClick ? 'pointer' : 'default'
       }}
     >
       <span

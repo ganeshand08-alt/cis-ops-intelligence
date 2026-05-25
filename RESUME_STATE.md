@@ -1,5 +1,5 @@
 # CIS Ops Intelligence — Session Resume State
-**Last updated:** 2026-05-25 — Cloud SQL + Cloud Run fully working  
+**Last updated:** 2026-05-25 — Session 4: Overview charts, Account Detail, theme  
 **Status:** ✅ App live and healthy. PostgreSQL persistent storage active.
 
 ---
@@ -120,7 +120,31 @@ CIS Ops Intelligence/
 
 ---
 
-## COMPLETED THIS SESSION (2026-05-25)
+## COMPLETED THIS SESSION (2026-05-25 Session 4)
+
+### #38 — Professional theme redesign ✅
+- `frontend/src/index.css` — complete rewrite: dark slate theme (#09090e bg, near-black sidebar), teal brand accent (#14b8a6), new CSS variables (--sky, --indigo), new utility classes: `.kpi-clickable`, `.chart-card`, `.chart-wrap`, `.chart-empty`, `.chart-grid`, `.account-hero`, `.account-avatar`, `.account-name`, `.account-meta`, `.kpi-mini-grid`, `.kpi-mini`, `.detail-grid`, `.detail-section`, `.detail-section-header`, `.detail-section-body`, `.detail-row`, `.detail-empty`, `.info-pill`
+
+### #39 — Overview.jsx charts + clickable KPIs + account navigation ✅
+- `frontend/src/views/Overview.jsx` — full JSX rewrite with:
+  - 2×2 chart grid: Band Distribution (Doughnut), Ticket Volume by Account (Bar, empty-state if no tickets), FTE Allocation by Account (Bar), Scope Coverage by Account (Bar)
+  - KPI cards now clickable: FTE→/team, Activities→/activities, Cloud Resources→/team, Automations→/automation
+  - Account table rows navigate to `/accounts/:id`
+  - Loads resources + per-account ticket data alongside accounts
+- `frontend/src/components/KpiCard.jsx` — added `onClick`, `className` props; cursor:pointer when onClick present
+
+### #40 — AccountDetail.jsx — new full account summary page ✅
+- `frontend/src/views/AccountDetail.jsx` — new file at `/accounts/:id`:
+  - Hero header (avatar, name, status pill, cloud + contract type pills, notes)
+  - KPI mini-grid: Billable FTE, Activities in Scope, Automations Live, Cloud Resources, Monthly Tickets + FTE effort estimate
+  - Detail grid sections: Automations table (name, tool_tech, status, linked activities), Cloud Estate (non-zero rows sorted by quantity), Team Roster (band, primary skill, track, FTE), Ticket Breakdown (bar chart + sorted list with FTE estimates), Activities in Scope (grouped by category)
+  - Graceful empty states for all sections
+- `frontend/src/App.jsx` — added `/accounts/:id` route for `AccountDetail`
+- `frontend/src/components/Topbar.jsx` — dynamic title for account pages (shows account name from store), back button `←` shown on account detail pages
+
+---
+
+## COMPLETED EARLIER (2026-05-25 Session 3)
 
 ### #36 — Multi-file incremental Excel import + ticket data sheet ✅
 - `backend/services/excel_importer.py` — added `stage_ticket_import()` and `commit_ticket_import()`
@@ -140,6 +164,18 @@ CIS Ops Intelligence/
 ## PENDING TASKS
 
 (none — all session tasks complete)
+
+### Architecture additions this session
+```
+frontend/src/views/
+├── Overview.jsx          ← rewritten (JSX, Chart.js, nav)
+├── AccountDetail.jsx     ← NEW — /accounts/:id
+frontend/src/components/
+├── KpiCard.jsx           ← added onClick + className
+├── Topbar.jsx            ← dynamic title + back arrow for account routes
+frontend/src/App.jsx      ← added /accounts/:id route
+frontend/src/index.css    ← complete professional theme rewrite
+```
 
 ---
 
@@ -178,4 +214,4 @@ Or: `startup.bat` (Windows) / `./startup.sh` (Mac/Linux) with Docker.
 
 ---
 
-*Updated by Claude — 2026-05-25 (Session 3 end)*
+*Updated by Claude — 2026-05-25 (Session 4 end)*
