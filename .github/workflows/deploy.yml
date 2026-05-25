@@ -6,8 +6,11 @@ on:
   workflow_dispatch:
 
 env:
-  REGION: us-central1
+  REGION: asia-south1           # Mumbai — closest to India
   SERVICE: cis-ops-intelligence
+  # Artifact Registry — modern replacement for gcr.io
+  REGISTRY: asia-south1-docker.pkg.dev
+  REPO: cis-ops
 
 jobs:
   deploy:
@@ -32,30 +35,28 @@ jobs:
         with:
           version: '>= 363.0.0'
 
-      # Configure Docker for BOTH gcr.io and Artifact Registry hosts
-      - name: Configure Docker authentication
-        run: gcloud auth configure-docker gcr.io,us-docker.pkg.dev --quiet
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker ${{ env.REGISTRY }} --quiet
 
       - name: Build Docker image
         run: |
-          IMAGE="gcr.io/${{ secrets.GCP_PROJECT_ID }}/${{ env.SERVICE }}"
+          IMAGE="${{ env.REGISTRY }}/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPO }}/${{ env.SERVICE }}"
           docker build \
             -f Dockerfile.cloudrun \
             -t "${IMAGE}:${{ github.sha }}" \
             -t "${IMAGE}:latest" \
             .
+          echo "IMAGE=${IMAGE}" >> $GITHUB_ENV
 
-      - name: Push to Container Registry
+      - name: Push to Artifact Registry
         run: |
-          IMAGE="gcr.io/${{ secrets.GCP_PROJECT_ID }}/${{ env.SERVICE }}"
-          docker push "${IMAGE}:${{ github.sha }}"
-          docker push "${IMAGE}:latest"
+          docker push "${{ env.IMAGE }}:${{ github.sha }}"
+          docker push "${{ env.IMAGE }}:latest"
 
       - name: Deploy to Cloud Run
         run: |
-          IMAGE="gcr.io/${{ secrets.GCP_PROJECT_ID }}/${{ env.SERVICE }}"
           gcloud run deploy ${{ env.SERVICE }} \
-            --image "${IMAGE}:${{ github.sha }}" \
+            --image "${{ env.IMAGE }}:${{ github.sha }}" \
             --region ${{ env.REGION }} \
             --platform managed \
             --allow-unauthenticated \
