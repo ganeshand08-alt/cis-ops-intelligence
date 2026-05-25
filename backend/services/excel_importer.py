@@ -862,6 +862,146 @@ def _parse_automations(wb, parsed: dict, sheet_names: list[str]) -> None:
         })
 
 
+# ---------------------------------------------------------------------------
+# Ticket-data-only import (separate upload from the main overview file)
+# ---------------------------------------------------------------------------
+
+def stage_ticket_import(file_bytes: bytes, filename: str) -> dict:
+    """
+    Parse a ticket-data-only Excel file and stage it for confirmation.
+
+    Accepts the CIS_Ticket_Data_Template.xlsx format:
+      Row 4 header: Ticket Type | AccountName — Vol/Mo | AccountName — Effort(hrs) | …
+    Returns a preview dict (no DB writes).
+    """
+    import_id = str(uuid.uuid4())
+    wb = openpyxl.load_workbook(BytesIO(file_bytes), data_only=True)
+    sheet_names = wb.sheetnames
+
+    parsed: dict = {
+        "import_id": import_id,
+        "filename": filename,
+        "ticket_data": [],
+        "warnings": [],
+    }
+
+    try:
+        _parse_ticket_data(wb, parsed, sheet_names)
+    except Exception as e:
+        parsed["warnings"].append(f"Ticket data parse error: {e}")
+
+    account_names = sorted({
+        td["account_name"]
+        for td in parsed["ticket_data"]
+        if td.get("account_name")
+    })
+
+    preview = {
+        "import_id": import_id,
+        "type": "ticket_data",
+        "accounts_found": account_names,
+        "ticket_data_rows": len(parsed["ticket_data"]),
+        "warnings": parsed["warnings"],
+        "can_commit": len(parsed["ticket_data"]) > 0,
+    }
+
+    _STAGED[import_id] = {"type": "ticket_data", **parsed}
+    return preview
+
+
+def commit_ticket_import(import_id: str, db) -> dict:
+    """Write staged ticket data to the database."""
+    if import_id not in _STAGED:
+        raise KeyError(f"No staged import found for id '{import_id}'")
+
+    parsed = _STAGED[import_id]
+
+    try:
+        from models import Account, TicketType, TicketData, DataImport
+    except ImportError as e:
+        raise RuntimeError(f"Model import failed: {e}")
+
+    stats: dict = {
+        "import_id": import_id,
+        "ticket_rows_upserted": 0,
+        "warnings": list(parsed.get("warnings", [])),
+    }
+
+    # Build account name → id map from existing DB rows
+    all_accounts = db.query(Account).all()
+    account_id_map: dict[str, int] = {a.name: a.id for a in all_accounts}
+
+    for td_data in parsed.get("ticket_data", []):
+        acct_name = td_data.get("account_name", "").strip()
+        acct_id = account_id_map.get(acct_name)
+        if not acct_id:
+            stats["warnings"].append(
+                f"Account '{acct_name}' not found in DB — skipped. "
+                "Import the main operations file first."
+            )
+            continue
+
+        tt_name = td_data.get("ticket_type_name", "").strip()
+        if not tt_name:
+            continue
+
+        tt = db.query(TicketType).filter(TicketType.name == tt_name).first()
+        if not tt:
+            tt = TicketType(
+                name=tt_name,
+                category=_valid_enum(
+                    td_data.get("category"),
+                    ["Incident", "Change", "Service Request", "Problem", "Other"],
+                    "Other",
+                ),
+                sort_order=td_data.get("sort_order", 0),
+            )
+            db.add(tt)
+            db.flush()
+
+        existing = (
+            db.query(TicketData)
+            .filter(
+                TicketData.account_id == acct_id,
+                TicketData.ticket_type_id == tt.id,
+            )
+            .first()
+        )
+        if existing:
+            existing.volume_per_month = float(td_data.get("volume_per_month", 0) or 0)
+            existing.effort_hrs = float(td_data.get("effort_hrs", 0) or 0)
+        else:
+            db.add(
+                TicketData(
+                    account_id=acct_id,
+                    ticket_type_id=tt.id,
+                    volume_per_month=float(td_data.get("volume_per_month", 0) or 0),
+                    effort_hrs=float(td_data.get("effort_hrs", 0) or 0),
+                )
+            )
+        stats["ticket_rows_upserted"] += 1
+
+    # Log the import
+    affected = sorted({
+        td.get("account_name", "")
+        for td in parsed.get("ticket_data", [])
+        if td.get("account_name")
+    })
+    log = DataImport(
+        filename=parsed["filename"],
+        sheet_count=1,
+        accounts_affected=json.dumps(affected),
+        rows_imported=stats["ticket_rows_upserted"],
+        status="success" if not stats["warnings"] else "partial",
+        notes="; ".join(stats["warnings"]) if stats["warnings"] else None,
+    )
+    db.add(log)
+    db.commit()
+
+    del _STAGED[import_id]
+    return stats
+
+
 def _parse_ticket_data(wb, parsed: dict, sheet_names: list[str]) -> None:
     """Sheet 5: Ticket Data.
 

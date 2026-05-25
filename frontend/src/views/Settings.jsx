@@ -5,7 +5,13 @@ import {
   tuneCoefficients,
   getImportHistory,
   importExcel,
-  confirmImport
+  confirmImport,
+  importTicketData,
+  confirmTicketImport,
+  getBandRates,
+  updateBandRate,
+  exportExcel,
+  getAccounts,
 } from '../api/client.js'
 import useStore from '../store/useStore.js'
 import DataTable from '../components/DataTable.jsx'
@@ -13,7 +19,19 @@ import Modal from '../components/Modal.jsx'
 import LoadingSpinner from '../components/LoadingSpinner.jsx'
 import { useToast } from '../components/Toast.jsx'
 
-const TABS = ['Coefficients', 'Import History']
+const TABS = ['Coefficients', 'Band Rates', 'Import', 'Export']
+
+// ── helper: trigger a browser file download from a blob ──────
+function downloadBlob(blob, filename) {
+  const url = window.URL.createObjectURL(blob)
+  const a   = document.createElement('a')
+  a.href    = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  window.URL.revokeObjectURL(url)
+}
 
 export default function Settings() {
   const { showToast } = useToast()
@@ -24,7 +42,7 @@ export default function Settings() {
   // ── Coefficients state ──────────────────────────────────────
   const [coefficients, setCoefficients] = useState([])
   const [coeffLoading, setCoeffLoading] = useState(true)
-  const [localVals, setLocalVals]       = useState({}) // { key: pendingValue }
+  const [localVals, setLocalVals]       = useState({})
   const [tuning, setTuning]             = useState(false)
   const [tuningResult, setTuningResult] = useState(null)
   const [applying, setApplying]         = useState(false)
@@ -32,11 +50,15 @@ export default function Settings() {
   const loadCoefficients = useCallback(async () => {
     setCoeffLoading(true)
     try {
-      const res = await getCoefficients()
+      const res  = await getCoefficients()
       const data = res.data || []
-      setCoefficients(Array.isArray(data) ? data : Object.entries(data).map(([key, val]) => (
-        typeof val === 'object' ? { key, ...val } : { key, value: val, label: key }
-      )))
+      setCoefficients(
+        Array.isArray(data)
+          ? data
+          : Object.entries(data).map(([key, val]) =>
+              typeof val === 'object' ? { key, ...val } : { key, value: val, label: key }
+            )
+      )
       setLocalVals({})
     } catch (err) {
       showToast(`Failed to load coefficients: ${err.message}`, 'error')
@@ -47,9 +69,8 @@ export default function Settings() {
 
   useEffect(() => { loadCoefficients() }, [loadCoefficients])
 
-  const handleCoeffChange = (key, value) => {
+  const handleCoeffChange = (key, value) =>
     setLocalVals((prev) => ({ ...prev, [key]: value }))
-  }
 
   const handleSaveCoeff = async (key) => {
     const value = parseFloat(localVals[key])
@@ -65,16 +86,13 @@ export default function Settings() {
   }
 
   const handleTune = async () => {
-    setTuning(true)
-    setTuningResult(null)
+    setTuning(true); setTuningResult(null)
     try {
       const res = await tuneCoefficients()
       setTuningResult(res.data)
     } catch (err) {
       showToast(`Tuning failed: ${err.message}`, 'error')
-    } finally {
-      setTuning(false)
-    }
+    } finally { setTuning(false) }
   }
 
   const handleApplyTuned = async () => {
@@ -88,20 +106,84 @@ export default function Settings() {
       loadCoefficients()
     } catch (err) {
       showToast(`Apply failed: ${err.message}`, 'error')
-    } finally {
-      setApplying(false)
-    }
+    } finally { setApplying(false) }
   }
 
-  // ── Import History state ────────────────────────────────────
+  // ── Band Rates state ────────────────────────────────────────
+  const [bandRates, setBandRates]       = useState([])
+  const [bandLoading, setBandLoading]   = useState(false)
+  const [bandLocalVals, setBandLocalVals] = useState({}) // { band: { monthly_rate_usd, notes } }
+  const [bandSaving, setBandSaving]     = useState({})   // { band: bool }
+
+  const loadBandRates = useCallback(async () => {
+    setBandLoading(true)
+    try {
+      const res = await getBandRates()
+      setBandRates(res.data || [])
+      setBandLocalVals({})
+    } catch (err) {
+      showToast(`Failed to load band rates: ${err.message}`, 'error')
+    } finally { setBandLoading(false) }
+  }, [])
+
+  useEffect(() => {
+    if (activeTab === 'Band Rates') loadBandRates()
+  }, [activeTab, loadBandRates])
+
+  const handleBandChange = (band, field, value) =>
+    setBandLocalVals((prev) => ({
+      ...prev,
+      [band]: { ...(prev[band] || {}), [field]: value },
+    }))
+
+  const handleSaveBand = async (band) => {
+    const pending = bandLocalVals[band] || {}
+    const rateStr = pending.monthly_rate_usd
+    if (rateStr === undefined || rateStr === '') {
+      showToast('Enter a rate value', 'warning'); return
+    }
+    const rate = parseFloat(rateStr)
+    if (isNaN(rate) || rate < 0) { showToast('Invalid rate', 'warning'); return }
+
+    setBandSaving((s) => ({ ...s, [band]: true }))
+    try {
+      const payload = { monthly_rate_usd: rate }
+      if (pending.notes !== undefined) payload.notes = pending.notes
+      await updateBandRate(band, payload)
+      setBandRates((prev) =>
+        prev.map((b) => b.band === band ? { ...b, ...payload } : b)
+      )
+      setBandLocalVals((prev) => { const n = { ...prev }; delete n[band]; return n })
+      showToast(`Band ${band} rate updated`, 'success')
+    } catch (err) {
+      showToast(`Failed to update ${band}: ${err.message}`, 'error')
+    } finally { setBandSaving((s) => ({ ...s, [band]: false })) }
+  }
+
+  // ── Import state ────────────────────────────────────────────
   const [importHistory, setImportHistory] = useState([])
   const [importLoading, setImportLoading] = useState(false)
-  const [dragActive, setDragActive]       = useState(false)
-  const [uploading, setUploading]         = useState(false)
-  const [previewData, setPreviewData]     = useState(null)
-  const [previewOpen, setPreviewOpen]     = useState(false)
+
+  // Main overview upload (single or batch)
+  const [dragActive, setDragActive]         = useState(false)
+  const [uploading, setUploading]           = useState(false)
+  const [previewData, setPreviewData]       = useState(null)
+  const [previewOpen, setPreviewOpen]       = useState(false)
   const [confirmingImport, setConfirmingImport] = useState(false)
   const fileInputRef = useRef(null)
+
+  // Batch multi-file state
+  const [batchFiles, setBatchFiles]         = useState([])   // [{ file, status, result }]
+  const [batchRunning, setBatchRunning]     = useState(false)
+  const batchFileInputRef = useRef(null)
+
+  // Ticket data upload
+  const [ticketDragActive, setTicketDragActive] = useState(false)
+  const [ticketUploading, setTicketUploading]   = useState(false)
+  const [ticketPreviewData, setTicketPreviewData] = useState(null)
+  const [ticketPreviewOpen, setTicketPreviewOpen] = useState(false)
+  const [ticketConfirming, setTicketConfirming]   = useState(false)
+  const ticketFileRef = useRef(null)
 
   const loadHistory = useCallback(async () => {
     setImportLoading(true)
@@ -110,69 +192,133 @@ export default function Settings() {
       setImportHistory(res.data || [])
     } catch (err) {
       showToast(`Failed to load import history: ${err.message}`, 'error')
-    } finally {
-      setImportLoading(false)
-    }
+    } finally { setImportLoading(false) }
   }, [])
 
   useEffect(() => {
-    if (activeTab === 'Import History') loadHistory()
+    if (activeTab === 'Import') loadHistory()
   }, [activeTab, loadHistory])
 
+  // ── Single file (overview) upload ──
   const handleFileDrop = async (files) => {
     if (!files || files.length === 0) return
+
+    // Multiple files → batch mode
+    if (files.length > 1) {
+      const validFiles = Array.from(files).filter(
+        (f) => f.name.endsWith('.xlsx') || f.name.endsWith('.xls')
+      )
+      if (validFiles.length === 0) {
+        showToast('No valid Excel files found', 'warning'); return
+      }
+      setBatchFiles(validFiles.map((f) => ({ file: f, status: 'pending', result: null })))
+      return
+    }
+
+    // Single file → preview flow
     const file = files[0]
     if (!file.name.endsWith('.xlsx') && !file.name.endsWith('.xls')) {
-      showToast('Please upload an Excel file (.xlsx)', 'warning')
-      return
+      showToast('Please upload an Excel file (.xlsx)', 'warning'); return
     }
     setUploading(true)
     try {
-      const fd = new FormData()
-      fd.append('file', file)
+      const fd = new FormData(); fd.append('file', file)
       const res = await importExcel(fd)
-      setPreviewData(res.data)
-      setPreviewOpen(true)
+      setPreviewData(res.data); setPreviewOpen(true)
     } catch (err) {
       showToast(`Upload failed: ${err.message}`, 'error')
-    } finally {
-      setUploading(false)
-    }
+    } finally { setUploading(false) }
   }
 
   const handleConfirmImport = async () => {
-    if (!previewData?.import_id) {
-      showToast('No import ID to confirm', 'error')
-      return
-    }
+    if (!previewData?.import_id) { showToast('No import ID', 'error'); return }
     setConfirmingImport(true)
     try {
-      // import_id goes in the URL path — POST /api/import/excel/{import_id}/confirm
       await confirmImport(previewData.import_id)
       showToast('Import confirmed — data is now live', 'success')
-      setPreviewOpen(false)
-      setPreviewData(null)
+      setPreviewOpen(false); setPreviewData(null)
       loadHistory()
     } catch (err) {
       showToast(`Confirm failed: ${err.message}`, 'error')
-    } finally {
-      setConfirmingImport(false)
-    }
+    } finally { setConfirmingImport(false) }
   }
 
-  const onDragOver = (e) => { e.preventDefault(); setDragActive(true) }
-  const onDragLeave = () => setDragActive(false)
-  const onDrop = (e) => {
-    e.preventDefault()
-    setDragActive(false)
-    handleFileDrop(e.dataTransfer.files)
+  // ── Batch import ──
+  const runBatchImport = async () => {
+    setBatchRunning(true)
+    const updated = [...batchFiles]
+    for (let i = 0; i < updated.length; i++) {
+      const item = updated[i]
+      if (item.status !== 'pending') continue
+      updated[i] = { ...item, status: 'uploading' }
+      setBatchFiles([...updated])
+      try {
+        const fd = new FormData(); fd.append('file', item.file)
+        const stageRes  = await importExcel(fd)
+        const importId  = stageRes.data.import_id
+        const commitRes = await confirmImport(importId)
+        updated[i] = { ...item, status: 'done', result: commitRes.data }
+      } catch (err) {
+        updated[i] = { ...item, status: 'error', result: { error: err.message } }
+      }
+      setBatchFiles([...updated])
+    }
+    setBatchRunning(false)
+    showToast(`Batch import complete — ${updated.filter((f) => f.status === 'done').length}/${updated.length} succeeded`, 'success')
+    loadHistory()
   }
+
+  const clearBatch = () => setBatchFiles([])
+
+  // ── Ticket data upload ──
+  const handleTicketDrop = async (files) => {
+    if (!files || files.length === 0) return
+    const file = files[0]
+    if (!file.name.endsWith('.xlsx') && !file.name.endsWith('.xls')) {
+      showToast('Please upload an Excel file (.xlsx)', 'warning'); return
+    }
+    setTicketUploading(true)
+    try {
+      const fd = new FormData(); fd.append('file', file)
+      const res = await importTicketData(fd)
+      setTicketPreviewData(res.data); setTicketPreviewOpen(true)
+    } catch (err) {
+      showToast(`Upload failed: ${err.message}`, 'error')
+    } finally { setTicketUploading(false) }
+  }
+
+  const handleConfirmTicketImport = async () => {
+    if (!ticketPreviewData?.import_id) { showToast('No import ID', 'error'); return }
+    setTicketConfirming(true)
+    try {
+      await confirmTicketImport(ticketPreviewData.import_id)
+      showToast('Ticket data imported successfully', 'success')
+      setTicketPreviewOpen(false); setTicketPreviewData(null)
+      loadHistory()
+    } catch (err) {
+      showToast(`Confirm failed: ${err.message}`, 'error')
+    } finally { setTicketConfirming(false) }
+  }
+
+  // drag helpers (reusable)
+  const makeDrag = (setActive) => ({
+    onDragOver:  (e) => { e.preventDefault(); setActive(true) },
+    onDragLeave: ()  => setActive(false),
+    onDrop:      (e, handler) => { e.preventDefault(); setActive(false); handler(e.dataTransfer.files) },
+  })
+  const mainDrag   = makeDrag(setDragActive)
+  const ticketDrag = makeDrag(setTicketDragActive)
 
   const importHistoryColumns = [
     { key: 'filename',    label: 'Filename',  sortable: true },
     { key: 'imported_at', label: 'Imported',  sortable: true, render: (v) => v ? new Date(v).toLocaleString() : '—' },
-    { key: 'accounts',    label: 'Accounts',  align: 'center', render: (v) => v ?? '—' },
-    { key: 'rows',        label: 'Rows',       align: 'center', render: (v) => v ?? '—' },
+    { key: 'accounts_affected', label: 'Accounts', align: 'center',
+      render: (v) => {
+        try { const arr = JSON.parse(v || '[]'); return arr.length > 0 ? arr.join(', ') : '—' }
+        catch { return v || '—' }
+      }
+    },
+    { key: 'rows_imported', label: 'Rows', align: 'center', render: (v) => v ?? '—' },
     {
       key: 'status', label: 'Status', render: (v) => (
         <span className={`badge ${v === 'success' ? 'badge-live' : v === 'partial' ? 'badge-build' : 'badge-retired'}`}>
@@ -180,14 +326,63 @@ export default function Settings() {
         </span>
       )
     },
-    { key: 'notes', label: 'Notes', render: (v) => v ? <span style={{ fontSize: '0.75rem', color: 'var(--txt-muted)' }}>{v}</span> : '—' }
+    { key: 'notes', label: 'Notes', render: (v) => v
+      ? <span style={{ fontSize: '0.75rem', color: 'var(--txt-muted)' }}>{v}</span>
+      : '—'
+    }
   ]
+
+  // ── Export state ────────────────────────────────────────────
+  const [exportAccounts, setExportAccounts] = useState([])
+  const [exportAccountsLoading, setExportAccountsLoading] = useState(false)
+  const [selectedExportIds, setSelectedExportIds] = useState([]) // [] = all
+  const [exporting, setExporting] = useState(false)
+
+  const loadExportAccounts = useCallback(async () => {
+    setExportAccountsLoading(true)
+    try {
+      const res = await getAccounts()
+      setExportAccounts(res.data || [])
+    } catch (err) {
+      showToast(`Failed to load accounts: ${err.message}`, 'error')
+    } finally { setExportAccountsLoading(false) }
+  }, [])
+
+  useEffect(() => {
+    if (activeTab === 'Export') loadExportAccounts()
+  }, [activeTab, loadExportAccounts])
+
+  const toggleExportAccount = (id) =>
+    setSelectedExportIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    )
+
+  const handleExport = async () => {
+    setExporting(true)
+    try {
+      const params = selectedExportIds.length > 0
+        ? { account_ids: selectedExportIds.join(',') }
+        : {}
+      const res  = await exportExcel(params)
+      const today = new Date().toISOString().slice(0, 10)
+      downloadBlob(res.data, `CIS_Operations_Export_${today}.xlsx`)
+      showToast('Excel export downloaded', 'success')
+    } catch (err) {
+      showToast(`Export failed: ${err.message}`, 'error')
+    } finally { setExporting(false) }
+  }
+
+  // ── Shared styles ───────────────────────────────────────────
+  const sectionTitle = {
+    fontSize: '0.75rem', fontWeight: 700, color: 'var(--txt-faint)',
+    textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.75rem',
+  }
 
   return (
     <div className="view animate-fade-in">
       <div className="view-header">
         <h1>Settings</h1>
-        <p>Manage coefficients and data imports</p>
+        <p>Manage coefficients, band rates, data imports and exports</p>
       </div>
 
       {/* Tab Bar */}
@@ -201,7 +396,7 @@ export default function Settings() {
               padding: '0.6rem 1rem', fontSize: '0.85rem', fontWeight: 600,
               color: activeTab === tab ? 'var(--teal)' : 'var(--txt-muted)',
               borderBottom: activeTab === tab ? '2px solid var(--teal)' : '2px solid transparent',
-              marginBottom: '-1px', transition: 'color 0.15s, border-color 0.15s'
+              marginBottom: '-1px', transition: 'color 0.15s, border-color 0.15s',
             }}
           >
             {tab}
@@ -209,17 +404,14 @@ export default function Settings() {
         ))}
       </div>
 
-      {/* ── COEFFICIENTS TAB ── */}
+      {/* ════════════════════════════════════════════════════════
+          COEFFICIENTS TAB
+         ════════════════════════════════════════════════════════ */}
       {activeTab === 'Coefficients' && (
         <div>
-          {/* Tuning button */}
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '1rem' }}>
-            <button
-              className="btn btn-teal"
-              style={{ fontSize: '0.9rem', padding: '0.5rem 1.25rem' }}
-              onClick={handleTune}
-              disabled={tuning}
-            >
+            <button className="btn btn-teal" style={{ fontSize: '0.9rem', padding: '0.5rem 1.25rem' }}
+              onClick={handleTune} disabled={tuning}>
               {tuning ? (
                 <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <span style={{ display: 'inline-block', width: '14px', height: '14px', border: '2px solid rgba(255,255,255,0.3)', borderTop: '2px solid #fff', borderRadius: '50%', animation: 'spin 0.75s linear infinite' }} />
@@ -229,7 +421,6 @@ export default function Settings() {
             </button>
           </div>
 
-          {/* Tuning results card */}
           {tuningResult && (
             <div className="tuning-results-card" style={{ marginBottom: '1.5rem' }}>
               <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '1rem' }}>
@@ -264,67 +455,60 @@ export default function Settings() {
                 </div>
               )}
 
-              {/* Per-account predictions */}
               {tuningResult.per_account_predictions && (
                 <div style={{ marginBottom: '1rem' }}>
-                  <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--txt-faint)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.5rem' }}>Per-account predictions</div>
+                  <div style={sectionTitle}>Per-account predictions</div>
                   <div className="table-wrap">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Account</th>
-                          <th style={{ textAlign: 'right' }}>Actual FTE</th>
-                          <th style={{ textAlign: 'right' }}>Predicted FTE</th>
-                          <th style={{ textAlign: 'right' }}>Delta</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {tuningResult.per_account_predictions.map((p) => {
-                          const delta = p.predicted - p.actual
-                          const deltaPct = p.actual ? (delta / p.actual * 100) : 0
-                          return (
-                            <tr key={p.account}>
-                              <td>{p.account}</td>
-                              <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)' }}>{p.actual?.toFixed(1)}</td>
-                              <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)' }}>{p.predicted?.toFixed(1)}</td>
-                              <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)', color: delta > 0 ? 'var(--amber)' : 'var(--green)' }}>
-                                {delta > 0 ? '+' : ''}{deltaPct.toFixed(1)}%
-                              </td>
-                            </tr>
-                          )
-                        })}
-                      </tbody>
-                    </table>
+                    <table><thead><tr>
+                      <th>Account</th>
+                      <th style={{ textAlign: 'right' }}>Actual FTE</th>
+                      <th style={{ textAlign: 'right' }}>Predicted FTE</th>
+                      <th style={{ textAlign: 'right' }}>Delta</th>
+                    </tr></thead><tbody>
+                      {tuningResult.per_account_predictions.map((p) => {
+                        const delta = p.predicted - p.actual
+                        const deltaPct = p.actual ? (delta / p.actual * 100) : 0
+                        return (
+                          <tr key={p.account}>
+                            <td>{p.account}</td>
+                            <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)' }}>{p.actual?.toFixed(1)}</td>
+                            <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)' }}>{p.predicted?.toFixed(1)}</td>
+                            <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)', color: delta > 0 ? 'var(--amber)' : 'var(--green)' }}>
+                              {delta > 0 ? '+' : ''}{deltaPct.toFixed(1)}%
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody></table>
                   </div>
                 </div>
               )}
 
-              {/* Proposed coefficient changes */}
               {tuningResult.proposed_coefficients && (
                 <div style={{ marginBottom: '1rem' }}>
-                  <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--txt-faint)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.5rem' }}>Proposed coefficient changes</div>
+                  <div style={sectionTitle}>Proposed coefficient changes</div>
                   <div className="table-wrap">
-                    <table>
-                      <thead>
-                        <tr><th>Coefficient</th><th style={{ textAlign: 'right' }}>Current</th><th style={{ textAlign: 'right' }}>Proposed</th><th style={{ textAlign: 'right' }}>Change</th></tr>
-                      </thead>
-                      <tbody>
-                        {Object.entries(tuningResult.proposed_coefficients).map(([key, proposed]) => {
-                          const current = coefficients.find((c) => c.key === key)?.value ?? 0
-                          const changePct = current ? ((proposed - current) / current * 100) : 0
-                          return (
-                            <tr key={key}>
-                              <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem' }}>{key}</td>
-                              <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)' }}>{current?.toFixed(1)}</td>
-                              <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)', color: 'var(--teal)' }}>{proposed?.toFixed(1)}</td>
-                              <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)', color: changePct > 0 ? 'var(--amber)' : 'var(--green)' }}>
-                                {changePct > 0 ? '+' : ''}{changePct.toFixed(1)}% {changePct > 0 ? '↑' : '↓'}
-                              </td>
-                            </tr>
-                          )
-                        })}
-                      </tbody>
-                    </table>
+                    <table><thead><tr>
+                      <th>Coefficient</th>
+                      <th style={{ textAlign: 'right' }}>Current</th>
+                      <th style={{ textAlign: 'right' }}>Proposed</th>
+                      <th style={{ textAlign: 'right' }}>Change</th>
+                    </tr></thead><tbody>
+                      {Object.entries(tuningResult.proposed_coefficients).map(([key, proposed]) => {
+                        const current = coefficients.find((c) => c.key === key)?.value ?? 0
+                        const changePct = current ? ((proposed - current) / current * 100) : 0
+                        return (
+                          <tr key={key}>
+                            <td><code style={{ fontSize: '0.8rem', color: 'var(--teal)' }}>{key}</code></td>
+                            <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)' }}>{current?.toFixed(1)}</td>
+                            <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)', color: 'var(--teal)' }}>{proposed?.toFixed(1)}</td>
+                            <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)', color: changePct > 0 ? 'var(--amber)' : 'var(--green)' }}>
+                              {changePct > 0 ? '+' : ''}{changePct.toFixed(1)}% {changePct > 0 ? '↑' : '↓'}
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody></table>
                   </div>
                 </div>
               )}
@@ -338,120 +522,453 @@ export default function Settings() {
             </div>
           )}
 
-          {/* Coefficients Table */}
           {coeffLoading ? (
             <LoadingSpinner message="Loading coefficients…" />
           ) : (
             <div className="coefficient-table table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Coefficient Key</th>
-                    <th>Category</th>
-                    <th style={{ textAlign: 'right' }}>Current Value</th>
-                    <th>Description</th>
-                    {editMode && <th style={{ width: '100px' }}>Edit</th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {coefficients.length === 0 ? (
-                    <tr><td colSpan={editMode ? 5 : 4} className="table-empty">No coefficients found</td></tr>
-                  ) : (
-                    coefficients.map((c) => {
-                      const key = c.key || c.name
-                      const isPending = localVals[key] !== undefined
-                      return (
-                        <tr key={key}>
+              <table><thead><tr>
+                <th>Coefficient Key</th>
+                <th>Category</th>
+                <th style={{ textAlign: 'right' }}>Current Value</th>
+                <th>Description</th>
+                {editMode && <th style={{ width: '100px' }}>Edit</th>}
+              </tr></thead><tbody>
+                {coefficients.length === 0
+                  ? <tr><td colSpan={editMode ? 5 : 4} className="table-empty">No coefficients found</td></tr>
+                  : coefficients.map((c) => {
+                    const key = c.key || c.name
+                    const isPending = localVals[key] !== undefined
+                    return (
+                      <tr key={key}>
+                        <td><code style={{ fontSize: '0.8rem', color: 'var(--teal)' }}>{key}</code></td>
+                        <td><span style={{ fontSize: '0.78rem', color: 'var(--txt-muted)' }}>{c.category || '—'}</span></td>
+                        <td style={{ textAlign: 'right' }}>
+                          {editMode ? (
+                            <input className="num-input" type="number" step="0.1"
+                              value={isPending ? localVals[key] : (c.value ?? '')}
+                              onChange={(e) => handleCoeffChange(key, e.target.value)}
+                              style={{ borderColor: isPending ? 'var(--amber)' : undefined }} />
+                          ) : (
+                            <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--txt)' }}>{c.value ?? '—'}</span>
+                          )}
+                        </td>
+                        <td style={{ fontSize: '0.78rem', color: 'var(--txt-muted)' }}>{c.description || c.label || '—'}</td>
+                        {editMode && (
                           <td>
-                            <code style={{ fontSize: '0.8rem', color: 'var(--teal)' }}>{key}</code>
-                          </td>
-                          <td>
-                            <span style={{ fontSize: '0.78rem', color: 'var(--txt-muted)' }}>{c.category || '—'}</span>
-                          </td>
-                          <td style={{ textAlign: 'right' }}>
-                            {editMode ? (
-                              <input
-                                className="num-input"
-                                type="number"
-                                step="0.1"
-                                value={isPending ? localVals[key] : (c.value ?? '')}
-                                onChange={(e) => handleCoeffChange(key, e.target.value)}
-                                style={{ borderColor: isPending ? 'var(--amber)' : undefined }}
-                              />
-                            ) : (
-                              <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--txt)' }}>{c.value ?? '—'}</span>
+                            {isPending && (
+                              <button className="btn btn-teal" style={{ padding: '0.2rem 0.6rem', fontSize: '0.75rem' }}
+                                onClick={() => handleSaveCoeff(key)}>Save</button>
                             )}
                           </td>
-                          <td style={{ fontSize: '0.78rem', color: 'var(--txt-muted)' }}>{c.description || c.label || '—'}</td>
-                          {editMode && (
-                            <td>
-                              {isPending && (
-                                <button className="btn btn-teal" style={{ padding: '0.2rem 0.6rem', fontSize: '0.75rem' }} onClick={() => handleSaveCoeff(key)}>
-                                  Save
-                                </button>
-                              )}
-                            </td>
-                          )}
-                        </tr>
-                      )
-                    })
-                  )}
-                </tbody>
-              </table>
+                        )}
+                      </tr>
+                    )
+                  })
+                }
+              </tbody></table>
             </div>
           )}
         </div>
       )}
 
-      {/* ── IMPORT HISTORY TAB ── */}
-      {activeTab === 'Import History' && (
+      {/* ════════════════════════════════════════════════════════
+          BAND RATES TAB
+         ════════════════════════════════════════════════════════ */}
+      {activeTab === 'Band Rates' && (
         <div>
-          {/* Drop Zone */}
-          <div
-            className={`drop-zone${dragActive ? ' drop-zone-active' : ''}`}
-            onDragOver={onDragOver}
-            onDragLeave={onDragLeave}
-            onDrop={onDrop}
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".xlsx,.xls"
-              style={{ display: 'none' }}
-              onChange={(e) => handleFileDrop(e.target.files)}
-            />
-            {uploading ? (
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
-                <div style={{ width: '28px', height: '28px', border: '3px solid var(--border)', borderTop: '3px solid var(--teal)', borderRadius: '50%', animation: 'spin 0.75s linear infinite' }} />
-                <span style={{ color: 'var(--txt-muted)', fontSize: '0.85rem' }}>Uploading…</span>
-              </div>
-            ) : (
-              <>
-                <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>📎</div>
-                <div style={{ fontWeight: 600, color: 'var(--txt)', marginBottom: '0.25rem' }}>Drop an Excel file here or click to browse</div>
-                <div style={{ fontSize: '0.78rem', color: 'var(--txt-muted)' }}>Accepts CIS_Operations_Overview.xlsx format — any number of files</div>
-              </>
-            )}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+            <p style={{ color: 'var(--txt-muted)', fontSize: '0.85rem' }}>
+              Monthly USD cost per band — used in contract estimates and cost roll-ups.
+            </p>
+            <button className="btn btn-ghost" style={{ fontSize: '0.8rem' }} onClick={loadBandRates}>
+              ↻ Refresh
+            </button>
           </div>
 
-          {/* History Table */}
-          <div style={{ marginTop: '1.5rem' }}>
-            <div className="section-title" style={{ marginBottom: '0.75rem' }}>Import History</div>
+          {bandLoading ? (
+            <LoadingSpinner message="Loading band rates…" />
+          ) : bandRates.length === 0 ? (
+            <div className="empty-state">No band rates found — seed the DB or re-import the overview file.</div>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style={{ width: '80px' }}>Band</th>
+                    <th style={{ textAlign: 'right' }}>Monthly Rate (USD)</th>
+                    <th>Notes</th>
+                    {editMode && <th style={{ width: '80px' }}>Save</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {bandRates.map((b) => {
+                    const pending = bandLocalVals[b.band] || {}
+                    const rateVal = pending.monthly_rate_usd !== undefined
+                      ? pending.monthly_rate_usd
+                      : b.monthly_rate_usd
+                    const notesVal = pending.notes !== undefined
+                      ? pending.notes
+                      : (b.notes || '')
+                    const isDirty = pending.monthly_rate_usd !== undefined || pending.notes !== undefined
+
+                    return (
+                      <tr key={b.band}>
+                        <td>
+                          <span style={{
+                            display: 'inline-block', fontFamily: 'var(--font-mono)',
+                            fontWeight: 700, fontSize: '0.85rem',
+                            background: 'rgba(19,168,158,0.12)', color: 'var(--teal)',
+                            padding: '0.15rem 0.5rem', borderRadius: '4px',
+                          }}>{b.band}</span>
+                        </td>
+                        <td style={{ textAlign: 'right' }}>
+                          {editMode ? (
+                            <input
+                              className="num-input"
+                              type="number"
+                              min="0"
+                              step="100"
+                              value={rateVal}
+                              onChange={(e) => handleBandChange(b.band, 'monthly_rate_usd', e.target.value)}
+                              style={{ borderColor: isDirty ? 'var(--amber)' : undefined, width: '120px' }}
+                            />
+                          ) : (
+                            <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--txt)' }}>
+                              ${b.monthly_rate_usd.toLocaleString()}
+                            </span>
+                          )}
+                        </td>
+                        <td>
+                          {editMode ? (
+                            <input
+                              type="text"
+                              value={notesVal}
+                              onChange={(e) => handleBandChange(b.band, 'notes', e.target.value)}
+                              placeholder="Optional notes…"
+                              style={{
+                                background: 'transparent', border: '1px solid var(--border)',
+                                borderRadius: '4px', padding: '0.2rem 0.5rem',
+                                color: 'var(--txt)', fontSize: '0.8rem', width: '100%',
+                              }}
+                            />
+                          ) : (
+                            <span style={{ fontSize: '0.78rem', color: 'var(--txt-muted)' }}>{b.notes || '—'}</span>
+                          )}
+                        </td>
+                        {editMode && (
+                          <td>
+                            {isDirty && (
+                              <button
+                                className="btn btn-teal"
+                                style={{ padding: '0.2rem 0.6rem', fontSize: '0.75rem' }}
+                                onClick={() => handleSaveBand(b.band)}
+                                disabled={bandSaving[b.band]}
+                              >
+                                {bandSaving[b.band] ? '…' : 'Save'}
+                              </button>
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {!editMode && (
+            <p style={{ marginTop: '1rem', fontSize: '0.78rem', color: 'var(--txt-faint)' }}>
+              Enable Edit Mode (top-right toggle) to modify band rates.
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* ════════════════════════════════════════════════════════
+          IMPORT TAB
+         ════════════════════════════════════════════════════════ */}
+      {activeTab === 'Import' && (
+        <div>
+          {/* Two upload cards side by side */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem', marginBottom: '1.5rem' }}>
+
+            {/* ── Card 1: Operations Overview ── */}
+            <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '12px', padding: '1.25rem' }}>
+              <div style={{ marginBottom: '0.75rem' }}>
+                <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--txt)', marginBottom: '0.2rem' }}>
+                  📊 Operations Overview File
+                </div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--txt-muted)' }}>
+                  CIS_Operations_Overview.xlsx — 5 sheets (Summary, Activities, Resources, Cloud Estate, Automations). Upload per-account files individually or the full overview at once.
+                </div>
+              </div>
+
+              {/* Batch file queue */}
+              {batchFiles.length > 0 ? (
+                <div>
+                  <div style={sectionTitle}>Files queued ({batchFiles.length})</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginBottom: '0.75rem', maxHeight: '180px', overflowY: 'auto' }}>
+                    {batchFiles.map((item, idx) => (
+                      <div key={idx} style={{
+                        display: 'flex', alignItems: 'center', gap: '0.5rem',
+                        padding: '0.35rem 0.6rem', borderRadius: '6px',
+                        background: item.status === 'done' ? 'rgba(19,168,158,0.08)'
+                          : item.status === 'error' ? 'rgba(239,68,68,0.08)'
+                          : item.status === 'uploading' ? 'rgba(245,158,11,0.08)'
+                          : 'rgba(255,255,255,0.03)',
+                        border: '1px solid',
+                        borderColor: item.status === 'done' ? 'rgba(19,168,158,0.25)'
+                          : item.status === 'error' ? 'rgba(239,68,68,0.25)'
+                          : item.status === 'uploading' ? 'rgba(245,158,11,0.25)'
+                          : 'var(--border)',
+                      }}>
+                        <span style={{ fontSize: '0.75rem' }}>
+                          {item.status === 'done' ? '✅' : item.status === 'error' ? '❌' : item.status === 'uploading' ? '⏳' : '📎'}
+                        </span>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--txt)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {item.file.name}
+                        </span>
+                        {item.result && item.status === 'done' && (
+                          <span style={{ fontSize: '0.68rem', color: 'var(--teal)' }}>
+                            {item.result.resources_created + item.result.resources_updated || 0} resources
+                          </span>
+                        )}
+                        {item.result?.error && (
+                          <span style={{ fontSize: '0.68rem', color: 'var(--red, #ef4444)', maxWidth: '120px', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {item.result.error}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <button className="btn btn-teal" style={{ flex: 1, fontSize: '0.82rem' }}
+                      onClick={runBatchImport}
+                      disabled={batchRunning || batchFiles.every((f) => f.status !== 'pending')}>
+                      {batchRunning ? 'Importing…' : `Import All (${batchFiles.filter(f => f.status === 'pending').length} pending)`}
+                    </button>
+                    <button className="btn btn-ghost" style={{ fontSize: '0.82rem' }} onClick={clearBatch} disabled={batchRunning}>
+                      Clear
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div
+                    className={`drop-zone${dragActive ? ' drop-zone-active' : ''}`}
+                    style={{ padding: '1.25rem 1rem', minHeight: '100px' }}
+                    onDragOver={mainDrag.onDragOver}
+                    onDragLeave={mainDrag.onDragLeave}
+                    onDrop={(e) => mainDrag.onDrop(e, handleFileDrop)}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <input ref={fileInputRef} type="file" accept=".xlsx,.xls" multiple
+                      style={{ display: 'none' }}
+                      onChange={(e) => handleFileDrop(e.target.files)} />
+                    {uploading ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
+                        <div style={{ width: '24px', height: '24px', border: '3px solid var(--border)', borderTop: '3px solid var(--teal)', borderRadius: '50%', animation: 'spin 0.75s linear infinite' }} />
+                        <span style={{ color: 'var(--txt-muted)', fontSize: '0.8rem' }}>Uploading…</span>
+                      </div>
+                    ) : (
+                      <>
+                        <div style={{ fontSize: '1.5rem', marginBottom: '0.3rem' }}>📎</div>
+                        <div style={{ fontWeight: 600, color: 'var(--txt)', fontSize: '0.85rem', marginBottom: '0.2rem' }}>
+                          Drop file(s) here or click to browse
+                        </div>
+                        <div style={{ fontSize: '0.72rem', color: 'var(--txt-muted)' }}>
+                          1 file → preview then confirm • Multiple files → batch auto-import
+                        </div>
+                      </>
+                    )}
+                  </div>
+                  <button className="btn btn-ghost" style={{ width: '100%', marginTop: '0.5rem', fontSize: '0.78rem' }}
+                    onClick={() => { batchFileInputRef.current?.click() }}>
+                    <input ref={batchFileInputRef} type="file" accept=".xlsx,.xls" multiple
+                      style={{ display: 'none' }}
+                      onChange={(e) => handleFileDrop(e.target.files)} />
+                    📂 Select multiple account files for batch import
+                  </button>
+                </>
+              )}
+            </div>
+
+            {/* ── Card 2: Ticket Data ── */}
+            <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '12px', padding: '1.25rem' }}>
+              <div style={{ marginBottom: '0.75rem' }}>
+                <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--txt)', marginBottom: '0.2rem' }}>
+                  🎫 Ticket Data File
+                </div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--txt-muted)' }}>
+                  CIS_Ticket_Data_Template.xlsx — columns: Ticket Type | AccountName — Vol/Mo | AccountName — Effort(hrs). Accounts must already exist in DB.
+                </div>
+              </div>
+
+              <div
+                className={`drop-zone${ticketDragActive ? ' drop-zone-active' : ''}`}
+                style={{ padding: '1.25rem 1rem', minHeight: '100px' }}
+                onDragOver={ticketDrag.onDragOver}
+                onDragLeave={ticketDrag.onDragLeave}
+                onDrop={(e) => ticketDrag.onDrop(e, handleTicketDrop)}
+                onClick={() => ticketFileRef.current?.click()}
+              >
+                <input ref={ticketFileRef} type="file" accept=".xlsx,.xls"
+                  style={{ display: 'none' }}
+                  onChange={(e) => handleTicketDrop(e.target.files)} />
+                {ticketUploading ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
+                    <div style={{ width: '24px', height: '24px', border: '3px solid var(--border)', borderTop: '3px solid var(--teal)', borderRadius: '50%', animation: 'spin 0.75s linear infinite' }} />
+                    <span style={{ color: 'var(--txt-muted)', fontSize: '0.8rem' }}>Uploading…</span>
+                  </div>
+                ) : (
+                  <>
+                    <div style={{ fontSize: '1.5rem', marginBottom: '0.3rem' }}>🎫</div>
+                    <div style={{ fontWeight: 600, color: 'var(--txt)', fontSize: '0.85rem', marginBottom: '0.2rem' }}>
+                      Drop ticket data file here or click to browse
+                    </div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--txt-muted)' }}>
+                      Upserts vol/mo and effort hrs per account per ticket type
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Import History */}
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+              <div style={sectionTitle}>Import History</div>
+              <button className="btn btn-ghost" style={{ fontSize: '0.78rem' }} onClick={loadHistory}>↻ Refresh</button>
+            </div>
             {importLoading ? (
               <LoadingSpinner message="Loading import history…" />
             ) : (
               <DataTable
                 columns={importHistoryColumns}
                 data={importHistory}
-                emptyMessage="No imports yet — upload an Excel file above"
+                emptyMessage="No imports yet — upload a file above"
               />
             )}
           </div>
         </div>
       )}
 
-      {/* ── IMPORT PREVIEW MODAL ── */}
+      {/* ════════════════════════════════════════════════════════
+          EXPORT TAB
+         ════════════════════════════════════════════════════════ */}
+      {activeTab === 'Export' && (
+        <div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: '1.5rem', alignItems: 'start' }}>
+
+            {/* Left: description + action */}
+            <div>
+              <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '12px', padding: '1.5rem', marginBottom: '1rem' }}>
+                <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--txt)', marginBottom: '0.5rem' }}>
+                  📥 Export Operations Data
+                </div>
+                <p style={{ fontSize: '0.84rem', color: 'var(--txt-muted)', marginBottom: '1rem', lineHeight: 1.55 }}>
+                  Generates a multi-sheet Excel workbook in the same format as the import file, so it can be re-imported without modification. Includes Summary, Activity Matrix, Resource Roster, Cloud Estate, and Automation Catalogue sheets.
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginBottom: '1.25rem' }}>
+                  {[
+                    ['Sheet 1', 'Summary — account KPIs and FTE totals (customer-side excluded)'],
+                    ['Sheet 2', 'Activity Matrix — scope coverage per account'],
+                    ['Sheet 3', 'Resource Roster — all resources with band and allocation'],
+                    ['Sheet 4', 'Cloud Estate — resource counts (ECS tracked separately from VMs)'],
+                    ['Sheet 5', 'Automation Catalogue — automations with status and applicability'],
+                  ].map(([label, desc]) => (
+                    <div key={label} style={{ display: 'flex', gap: '0.75rem', fontSize: '0.8rem' }}>
+                      <span style={{ color: 'var(--teal)', fontFamily: 'var(--font-mono)', whiteSpace: 'nowrap' }}>{label}</span>
+                      <span style={{ color: 'var(--txt-muted)' }}>{desc}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <button
+                  className="btn btn-teal"
+                  style={{ fontSize: '0.9rem', padding: '0.6rem 1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+                  onClick={handleExport}
+                  disabled={exporting}
+                >
+                  {exporting ? (
+                    <>
+                      <span style={{ display: 'inline-block', width: '14px', height: '14px', border: '2px solid rgba(255,255,255,0.3)', borderTop: '2px solid #fff', borderRadius: '50%', animation: 'spin 0.75s linear infinite' }} />
+                      Generating…
+                    </>
+                  ) : (
+                    <>⬇ Download Excel Export</>
+                  )}
+                </button>
+                {selectedExportIds.length > 0 && (
+                  <p style={{ fontSize: '0.75rem', color: 'var(--txt-muted)', marginTop: '0.5rem' }}>
+                    Exporting {selectedExportIds.length} selected account{selectedExportIds.length !== 1 ? 's' : ''}
+                  </p>
+                )}
+                {selectedExportIds.length === 0 && (
+                  <p style={{ fontSize: '0.75rem', color: 'var(--txt-muted)', marginTop: '0.5rem' }}>
+                    All accounts will be exported (select specific accounts in the panel →)
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Right: account filter */}
+            <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '12px', padding: '1.25rem' }}>
+              <div style={{ ...sectionTitle, marginBottom: '0.5rem' }}>Filter by Account</div>
+              <p style={{ fontSize: '0.75rem', color: 'var(--txt-muted)', marginBottom: '0.75rem' }}>
+                Leave all unchecked to export everything.
+              </p>
+              {exportAccountsLoading ? (
+                <LoadingSpinner message="Loading…" />
+              ) : exportAccounts.length === 0 ? (
+                <p style={{ fontSize: '0.78rem', color: 'var(--txt-faint)' }}>No accounts found.</p>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                  {exportAccounts.map((acct) => {
+                    const checked = selectedExportIds.includes(acct.id)
+                    return (
+                      <label key={acct.id} style={{
+                        display: 'flex', alignItems: 'center', gap: '0.6rem',
+                        cursor: 'pointer', padding: '0.4rem 0.6rem',
+                        borderRadius: '6px', fontSize: '0.84rem',
+                        background: checked ? 'rgba(19,168,158,0.08)' : 'transparent',
+                        border: `1px solid ${checked ? 'rgba(19,168,158,0.3)' : 'transparent'}`,
+                        transition: 'background 0.15s, border-color 0.15s',
+                      }}>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleExportAccount(acct.id)}
+                          style={{ accentColor: 'var(--teal)' }}
+                        />
+                        <span style={{ color: 'var(--txt)', flex: 1 }}>{acct.name}</span>
+                        <span className={`badge ${acct.status === 'Active' ? 'badge-live' : 'badge-retired'}`}
+                          style={{ fontSize: '0.65rem' }}>
+                          {acct.status}
+                        </span>
+                      </label>
+                    )
+                  })}
+                  {selectedExportIds.length > 0 && (
+                    <button className="btn btn-ghost" style={{ fontSize: '0.75rem', marginTop: '0.25rem' }}
+                      onClick={() => setSelectedExportIds([])}>
+                      Clear selection
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ════════════════════════════════════════════════════════
+          MODALS
+         ════════════════════════════════════════════════════════ */}
+
+      {/* Overview import preview */}
       <Modal
         isOpen={previewOpen}
         onClose={() => { setPreviewOpen(false); setPreviewData(null) }}
@@ -468,38 +985,26 @@ export default function Settings() {
       >
         {previewData && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            {previewData.accounts_found !== undefined && (
+            {previewData.accounts_found?.length > 0 && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem' }}>
                 <span style={{ color: 'var(--green)', fontWeight: 700 }}>✓</span>
-                <span>{previewData.accounts_found} account{previewData.accounts_found !== 1 ? 's' : ''} found
-                  {previewData.account_names?.length ? `: ${previewData.account_names.join(', ')}` : ''}</span>
-              </div>
-            )}
-            {previewData.accounts_updated !== undefined && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem' }}>
-                <span style={{ color: 'var(--green)', fontWeight: 700 }}>✓</span>
-                <span>{previewData.accounts_updated} existing account{previewData.accounts_updated !== 1 ? 's' : ''} will be updated</span>
-              </div>
-            )}
-            {previewData.accounts_new !== undefined && previewData.accounts_new > 0 && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem' }}>
-                <span style={{ color: 'var(--green)', fontWeight: 700 }}>✓</span>
-                <span>{previewData.accounts_new} new account{previewData.accounts_new !== 1 ? 's' : ''} will be created
-                  {previewData.new_account_names?.length ? `: ${previewData.new_account_names.join(', ')}` : ''}</span>
-              </div>
-            )}
-            {(previewData.activities_count !== undefined || previewData.resources_count !== undefined || previewData.automations_count !== undefined) && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem' }}>
-                <span style={{ color: 'var(--amber)', fontWeight: 700 }}>⚠</span>
-                <span>
-                  {[
-                    previewData.activities_count !== undefined && `${previewData.activities_count} activities`,
-                    previewData.resources_count  !== undefined && `${previewData.resources_count} resources`,
-                    previewData.automations_count !== undefined && `${previewData.automations_count} automations`
-                  ].filter(Boolean).join(', ')}
+                <span>{previewData.accounts_found.length} account{previewData.accounts_found.length !== 1 ? 's' : ''} detected:&nbsp;
+                  <strong>{previewData.accounts_found.join(', ')}</strong>
                 </span>
               </div>
             )}
+            {[
+              ['Activities', previewData.activities_total],
+              ['Resources', previewData.resources_total],
+              ['Cloud estate rows', previewData.cloud_estate_rows],
+              ['Automations', previewData.automations_total],
+              ['Ticket data rows', previewData.ticket_data_rows],
+            ].filter(([, v]) => v).map(([label, v]) => (
+              <div key={label} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem' }}>
+                <span style={{ color: 'var(--teal)', fontWeight: 700 }}>•</span>
+                <span>{v} {label}</span>
+              </div>
+            ))}
             {previewData.warnings?.map((w, i) => (
               <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.82rem', color: 'var(--amber)' }}>
                 <span>⚠</span><span>{w}</span>
@@ -507,7 +1012,58 @@ export default function Settings() {
             ))}
             <div className="divider" />
             <p style={{ fontSize: '0.78rem', color: 'var(--txt-faint)' }}>
-              Review the changes above, then click Confirm Import to apply them to the database.
+              Review above, then confirm to write to the database. All rows are upserted — existing data for these accounts will be updated.
+            </p>
+          </div>
+        )}
+      </Modal>
+
+      {/* Ticket data preview */}
+      <Modal
+        isOpen={ticketPreviewOpen}
+        onClose={() => { setTicketPreviewOpen(false); setTicketPreviewData(null) }}
+        title="Ticket Data Import Preview"
+        width="500px"
+        footer={
+          <>
+            <button className="btn" onClick={() => { setTicketPreviewOpen(false); setTicketPreviewData(null) }}>Cancel</button>
+            <button className="btn btn-teal" onClick={handleConfirmTicketImport} disabled={ticketConfirming || !ticketPreviewData?.can_commit}>
+              {ticketConfirming ? 'Importing…' : 'Confirm Import'}
+            </button>
+          </>
+        }
+      >
+        {ticketPreviewData && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            {ticketPreviewData.accounts_found?.length > 0 ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem' }}>
+                <span style={{ color: 'var(--green)', fontWeight: 700 }}>✓</span>
+                <span>Accounts detected: <strong>{ticketPreviewData.accounts_found.join(', ')}</strong></span>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--amber)' }}>
+                <span>⚠</span><span>No account columns detected — check the file format.</span>
+              </div>
+            )}
+            {ticketPreviewData.ticket_data_rows > 0 && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem' }}>
+                <span style={{ color: 'var(--teal)', fontWeight: 700 }}>•</span>
+                <span>{ticketPreviewData.ticket_data_rows} ticket data rows will be upserted</span>
+              </div>
+            )}
+            {ticketPreviewData.warnings?.map((w, i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.82rem', color: 'var(--amber)' }}>
+                <span>⚠</span><span>{w}</span>
+              </div>
+            ))}
+            {!ticketPreviewData.can_commit && (
+              <div style={{ fontSize: '0.82rem', color: 'var(--red, #ef4444)', padding: '0.5rem', background: 'rgba(239,68,68,0.08)', borderRadius: '6px' }}>
+                Nothing to import — check the file format matches the template.
+              </div>
+            )}
+            <div className="divider" />
+            <p style={{ fontSize: '0.78rem', color: 'var(--txt-faint)' }}>
+              Accounts must already exist in the DB (import the operations overview first). Ticket data rows will be upserted — existing entries for these accounts will be overwritten.
             </p>
           </div>
         )}

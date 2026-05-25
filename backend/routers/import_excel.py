@@ -66,6 +66,23 @@ class DataImportOut(BaseModel):
     notes: Optional[str] = None
 
 
+class TicketPreviewOut(BaseModel):
+    """Preview returned by POST /ticket-data (no DB writes yet)."""
+    import_id: str
+    type: str
+    accounts_found: List[str]
+    ticket_data_rows: int
+    warnings: List[str]
+    can_commit: bool
+
+
+class TicketCommitOut(BaseModel):
+    """Result returned by POST /ticket-data/{id}/confirm."""
+    import_id: str
+    ticket_rows_upserted: int
+    warnings: List[str]
+
+
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
@@ -122,3 +139,66 @@ def confirm_import(import_id: str, db: Session = Depends(get_db)):
 def import_history(db: Session = Depends(get_db)):
     """Return all import log rows, newest first."""
     return db.query(DataImport).order_by(DataImport.imported_at.desc()).all()
+
+
+# ---------------------------------------------------------------------------
+# Ticket-data-only import
+# ---------------------------------------------------------------------------
+
+@router.post("/ticket-data", response_model=TicketPreviewOut, status_code=status.HTTP_200_OK)
+async def upload_ticket_data(file: UploadFile = File(...)):
+    """
+    Parse a ticket-data Excel file and return a preview.
+    Accepts CIS_Ticket_Data_Template.xlsx format.
+    Nothing is written to the database at this point.
+    """
+    if not file.filename or not file.filename.lower().endswith((".xlsx", ".xls", ".xlsm")):
+        raise HTTPException(
+            status_code=400,
+            detail="Only Excel files (.xlsx / .xls / .xlsm) are accepted.",
+        )
+
+    file_bytes = await file.read()
+    if not file_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+
+    try:
+        preview = excel_importer.stage_ticket_import(file_bytes, file.filename)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Failed to parse ticket data workbook: {exc}",
+        ) from exc
+
+    return preview
+
+
+@router.post(
+    "/ticket-data/{import_id}/confirm",
+    response_model=TicketCommitOut,
+    status_code=status.HTTP_200_OK,
+)
+def confirm_ticket_import(import_id: str, db: Session = Depends(get_db)):
+    """
+    Commit a previously staged ticket-data import to the database.
+    The import_id must have been returned by POST /ticket-data.
+    """
+    staged = excel_importer.get_staged(import_id)
+    if staged is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No staged import found for id '{import_id}'. "
+                   "Either it was already committed or the server restarted.",
+        )
+
+    try:
+        stats = excel_importer.commit_ticket_import(import_id, db)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Ticket import commit failed: {exc}",
+        ) from exc
+
+    return stats

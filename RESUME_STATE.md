@@ -1,222 +1,181 @@
 # CIS Ops Intelligence — Session Resume State
-**Last updated:** 2026-05-25 — Theme refinement + Cloud Run / GitHub deployment setup
-**Status:** ✅ Production-ready. Push to GitHub → auto-deploys to Cloud Run via GitHub Actions.
+**Last updated:** 2026-05-25 — Cloud SQL + Cloud Run fully working  
+**Status:** ✅ App live and healthy. PostgreSQL persistent storage active.
 
 ---
 
-## HOW TO DEMO (no Docker needed on your laptop)
+## CURRENT STATUS
 
-### One-time setup (do this once)
-See **DEPLOYMENT SETUP** section below for step-by-step.
+The app is **fully operational** at the live URL below. Cloud SQL PostgreSQL is connected and working. All previous Cloud Run / SQLite / schema issues are resolved.
 
-### After setup — deploy is automatic
-```
-Push to GitHub main branch → GitHub Action builds & deploys → URL ready in ~3 min
-```
-Live URL format: `https://cis-ops-intelligence-HASH-uc.a.run.app`
-
-### Local dev (if Docker is available on another machine)
-```bash
-cd "CIS Ops Intelligence"
-startup.bat         # Windows
-./startup.sh        # Mac/Linux
-# Opens at http://localhost:3000
-```
+**After any fresh Cloud SQL DB (e.g. new Cloud SQL instance):** re-import data via Settings → Import Excel.
 
 ---
 
-## DEPLOYMENT SETUP (one-time, ~20 min)
-
-### Step 1 — Create GitHub repo
-1. Go to https://github.com/new
-2. Name: `cis-ops-intelligence` (make it **Private** — contains client account names)
-3. Don't add README/gitignore (we have them)
-4. Copy the repo URL (e.g. `https://github.com/YOUR_USERNAME/cis-ops-intelligence.git`)
-
-### Step 2 — Push code from your laptop
-Open PowerShell in the project folder:
-```powershell
-cd "C:\Users\ganes\Downloads\CIS Operational Intelligence\CIS Ops Intelligence"
-
-git init
-git branch -m main
-git add .
-git commit -m "Initial commit — CIS Ops Intelligence v2"
-git remote add origin https://github.com/YOUR_USERNAME/cis-ops-intelligence.git
-git push -u origin main
+## LIVE URL
 ```
-
-### Step 3 — Set up Google Cloud
-```powershell
-# Install gcloud CLI if not already (no Docker required, just Python)
-# https://cloud.google.com/sdk/docs/install
-
-# Login and create/select project
-gcloud auth login
-gcloud projects create cis-ops-intel --name="CIS Ops Intelligence"
-gcloud config set project cis-ops-intel
-
-# Enable required APIs
-gcloud services enable run.googleapis.com containerregistry.googleapis.com cloudbuild.googleapis.com
-
-# Create a service account for GitHub Actions
-gcloud iam service-accounts create github-actions --display-name="GitHub Actions"
-gcloud projects add-iam-policy-binding cis-ops-intel \
-  --member="serviceAccount:github-actions@cis-ops-intel.iam.gserviceaccount.com" \
-  --role="roles/run.admin"
-gcloud projects add-iam-policy-binding cis-ops-intel \
-  --member="serviceAccount:github-actions@cis-ops-intel.iam.gserviceaccount.com" \
-  --role="roles/storage.admin"
-gcloud projects add-iam-policy-binding cis-ops-intel \
-  --member="serviceAccount:github-actions@cis-ops-intel.iam.gserviceaccount.com" \
-  --role="roles/iam.serviceAccountUser"
-
-# Download the key (keep it secret — don't commit)
-gcloud iam service-accounts keys create gcp-key.json \
-  --iam-account=github-actions@cis-ops-intel.iam.gserviceaccount.com
+https://cis-ops-intelligence-618592327778.asia-south1.run.app
 ```
-
-### Step 4 — Add GitHub Secrets
-Go to your GitHub repo → Settings → Secrets and variables → Actions → New repository secret:
-
-| Secret name      | Value                                |
-|------------------|--------------------------------------|
-| `GCP_PROJECT_ID` | `cis-ops-intel`                      |
-| `GCP_SA_KEY`     | Paste entire contents of `gcp-key.json` |
-| `SECRET_KEY`     | Any long random string (e.g. `openssl rand -hex 32`) |
-
-Then delete `gcp-key.json` locally (it's in .gitignore so it won't be committed).
-
-### Step 5 — Push to trigger deploy
-```powershell
-git commit --allow-empty -m "Trigger first Cloud Run deploy"
-git push
-```
-Watch the Actions tab in GitHub. First build ~5 min, subsequent ~3 min.
+Region: `asia-south1` (Mumbai)  
+GCP Project: `cis-ops-intelligence`  
+GitHub repo: https://github.com/ganeshand08-alt/cis-ops-intelligence
 
 ---
 
-## FILE STRUCTURE (current)
+## HOW DEPLOYMENT WORKS
+
+```
+Push to GitHub main → GitHub Actions → Docker build →
+Artifact Registry → Cloud Run deploy → prints live URL
+```
+
+- Build time: ~3–5 min
+- GitHub Actions tab shows live logs
+- Manual redeploy: GitHub Actions → "Deploy to Cloud Run" → "Run workflow"
+- Empty commit to trigger deploy: `git commit --allow-empty -m "chore: redeploy" && git push`
+
+---
+
+## INFRASTRUCTURE (all set up — do not redo)
+
+### GCP
+- Cloud Run service: `cis-ops-intelligence`
+- Cloud SQL: `cis-ops-db` (PostgreSQL 15, `db-f1-micro`, `asia-south1`, 10GB SSD)
+- Secret Manager: `DATABASE_URL` — PostgreSQL connection string (no `\r`)
+- Artifact Registry: `asia-south1-docker.pkg.dev/cis-ops-intelligence/cis-ops/`
+- IAM: `PROJECT_NUMBER-compute@developer.gserviceaccount.com` has `cloudsql.client` + `secretmanager.secretAccessor`
+
+### GitHub Secrets
+- `GCP_PROJECT_ID` — cis-ops-intelligence
+- `GCP_SA_KEY` — service account JSON
+- `SECRET_KEY` — FastAPI secret key
+
+### deploy.yml — correct Cloud SQL flag order
+```yaml
+--set-env-vars "CORS_ORIGINS=*,SECRET_KEY=${{ secrets.SECRET_KEY }}" \
+--add-cloudsql-instances cis-ops-intelligence:asia-south1:cis-ops-db \
+--set-secrets DATABASE_URL=DATABASE_URL:latest \
+--quiet
+```
+> `--quiet` must be LAST. All flags need `\` continuation.
+
+---
+
+## ARCHITECTURE
 
 ```
 CIS Ops Intelligence/
-├── .github/workflows/deploy.yml   ← GitHub Actions CI/CD
-├── .gitignore                     ← git ignore rules
-├── backend/                       ← FastAPI Python API
-│   ├── main.py                    ← App entry point (serves React SPA + API)
-│   ├── database.py                ← SQLAlchemy engine + session
-│   ├── models/                    ← 15 SQLAlchemy models
-│   ├── routers/                   ← 9 router files (all CRUD + estimate + import)
+├── .github/workflows/deploy.yml     ← CI/CD (Cloud SQL flags enabled)
+├── backend/
+│   ├── entrypoint.sh                ← runs alembic upgrade head → uvicorn
+│   ├── main.py                      ← FastAPI; lifespan seeds empty DB
+│   ├── database.py                  ← SQLAlchemy engine (reads DATABASE_URL)
+│   ├── seed_data.py                 ← reference data seeder
+│   ├── alembic.ini + alembic/       ← migrations (current head: 003)
+│   ├── models/                      ← 15 ORM models
+│   ├── routers/                     ← 11 routers
+│   │   ├── accounts, activities, resources, cloud_estate, automations
+│   │   ├── tickets, estimate, coefficients, import_excel
+│   │   ├── band_rates               ← NEW — GET/PATCH band rates
+│   │   └── export                   ← NEW — GET /api/export/excel
 │   ├── services/
-│   │   ├── excel_importer.py      ← Multi-file Excel import pipeline
-│   │   ├── estimation.py          ← Workload calculation engine
-│   │   └── coefficient_tuner.py   ← Ridge OLS + LOOCV algorithm
-│   ├── requirements.txt
-│   └── cis_ops.db                 ← SQLite DB (intentionally committed — demo data)
-├── frontend/                      ← React 18 + Vite SPA
-│   ├── index.html                 ← Loads Inter + Syne + DM Mono fonts
-│   ├── src/
-│   │   ├── views/                 ← 7 view components
-│   │   ├── components/            ← 9 reusable components
-│   │   ├── api/client.js          ← All API functions (baseURL: '/api')
-│   │   └── store/useStore.js      ← Zustand state
-│   └── dist/                      ← Built assets (NOT in git — CI rebuilds)
-├── data/cis_ops.db                ← Docker volume copy (NOT in git)
-├── Dockerfile.cloudrun            ← Single container for Cloud Run
-├── Dockerfile.backend             ← Docker Compose backend
-├── Dockerfile.frontend            ← Docker Compose frontend
-├── docker-compose.yml             ← Local dev (requires Docker)
-├── nginx/nginx.conf               ← Used by local Docker setup
-├── startup.sh / startup.bat       ← One-command local start
-├── CIS_Ticket_Data_Template.xlsx  ← Import template for ticket data
-└── RESUME_STATE.md                ← This file
+│   │   ├── excel_importer.py
+│   │   ├── estimation.py            ← Ridge regression FTE calculator
+│   │   └── coefficient_tuner.py    ← LOOCV tuning
+│   ├── requirements.txt             ← includes psycopg2-binary==2.9.9
+│   └── cis_ops.db                   ← SQLite fallback (local dev only)
+├── frontend/
+│   ├── src/views/                   ← 7 views
+│   └── dist/                        ← built assets (rebuilt in CI)
+├── Dockerfile.cloudrun              ← single container (React + FastAPI)
+├── docker-compose.yml               ← local dev
+├── CLOUD_SQL_SETUP.md               ← completed setup guide
+└── CIS_Ticket_Data_Template.xlsx    ← ticket upload template
 ```
 
 ---
 
-## SESSION 2026-05-25 CHANGES
+## DB SCHEMA (Alembic revision 003)
 
-### 1. Professional theme (Supabase/Linear/Vercel-inspired slate-navy dark)
-- **Font**: DM Sans → **Inter** (SaaS gold standard); Syne kept for display headings
-- **Backgrounds**: Pure zinc `#09090b` → slate-navy tinted system:
-  `--bg:#0d1117`, `--surface:#161b27`, `--surface2:#1c2235`, `--surface3:#222a3e`, `--surface4:#2b3450`
-- **Text**: Pure white `#fafafa` → comfortable `#dde3ee`; muted → `#8b99b3`
-- **Accent colors** (all desaturated to be less neon):
-  - Amber: #F0A500 → #d4900f | Green: #4ade80 → #22c55e | Purple: #a78bfa → #818cf8
-- **KPI Cards**: Big number is now `var(--txt)` (off-white); label gets accent color — eliminates 4 competing bright colors
-- **Borders**: Slightly more visible (0.09 → 0.10 base, 0.13 → 0.16 med)
-- **Files changed**: `index.css`, `KpiCard.jsx`, `Topbar.jsx`, `frontend/index.html`
+| Migration | Change |
+|-----------|--------|
+| 001_initial | All core tables |
+| 002_add_effort_hrs_to_ticket_types | Added `effort_hrs` float column |
+| 003_add_band_rates | New `band_rates` table |
 
-### 2. Contract Estimator — category field fix
-- API returns `category_name` (not `category`); fix: `a.category_name || a.category || 'Other'`
-- Activities now show 16 real categories instead of lumping under "Other"
-
-### 3. Overview — Activities KPI fix
-- Was showing 161 (sum of per-account scope counts); now shows 80 (unique activities)
-- Fix: separate `getActivities()` call, use `actRes.data.length`
-
-### 4. Cloud Run deployment setup (new this session)
-- `Dockerfile.cloudrun` — single container: Node builds React, Python serves everything
-- `.github/workflows/deploy.yml` — push-to-deploy CI/CD via GitHub Actions
-- `backend/main.py` — fixed `_frontend_dist` path for Cloud Run container layout
-- `.gitignore` — proper Python+Node+Docker ignore rules
-
-### 5. Ticket Data Template
-- `CIS_Ticket_Data_Template.xlsx` — two-sheet import template with 13 ticket types
+**Band rates seeded:** A1=2500, A2=3200, A3=4200, B1=5500, B2=7000, B3=9000 (USD/month)  
+**Ticket types:** 13 types with effort_hrs 0.25–4.0 hrs  
+**Accounts (from Excel import):** Aptia, Advantasure, HPS, Compass
 
 ---
 
-## EARLIER SESSION CHANGES
+## API ROUTES
 
-### Architecture
-Full stack replacing the old single-HTML-file:
-- **Backend:** FastAPI + SQLAlchemy + SQLite (swappable to PostgreSQL)
-- **Frontend:** React 18 + Vite + Zustand + Chart.js
-- **Coefficient tuning:** Ridge regression + LOOCV auto-tuning algorithm
-
-### DB state
-- 4 accounts: Aptia, Advantasure, HPS, Compass
-- 80 activities across 16 categories | 73 resources | 21 automations
-- 13 ticket types × 4 accounts | 13 estimation coefficients
-
-### API routes (41 total)
-- GET/POST /api/accounts, GET /api/accounts/{id}/summary
-- GET /api/activities, PATCH /api/activities/{id}/scope
-- GET/POST/PATCH/DELETE /api/resources
-- GET /api/cloud-estate/{account_id}
-- GET/POST/PATCH /api/automations + activity linking + ROI
-- GET/PUT /api/tickets/{account_id}
-- GET /api/estimate | GET/PATCH /api/coefficients | POST /api/coefficients/tune
-- POST /api/import/excel + confirm | GET /api/import/history
-- GET /health
+```
+/api/accounts          /api/activities       /api/resources
+/api/cloud-estate      /api/automations      /api/tickets
+/api/estimate          /api/coefficients     /api/import/excel
+/api/band-rates        /api/export/excel     /health
+```
 
 ---
 
-## NEXT THINGS TO IMPROVE
+## COMPLETED THIS SESSION (2026-05-25)
 
-1. **Persistent storage** — for prod (not demo), swap SQLite → Cloud SQL PostgreSQL and update `DATABASE_URL` secret in GitHub
-2. **Custom domain** — in Cloud Run console, map a custom domain (e.g. cis-ops.ust.com)
-3. **Account Summary view** — Overview per-account cards need richer data from `/api/accounts/{id}/summary`
-4. **Coefficient tuning UI** — needs actual FTE input for Aptia before tuner has enough data
-5. **Automation → Activity linking** — test linking via API, confirm badge appears on activity row
+### #36 — Multi-file incremental Excel import + ticket data sheet ✅
+- `backend/services/excel_importer.py` — added `stage_ticket_import()` and `commit_ticket_import()`
+- `backend/routers/import_excel.py` — added `POST /api/import/ticket-data` and `POST /api/import/ticket-data/{id}/confirm`
+- `frontend/src/api/client.js` — added `importTicketData`, `confirmTicketImport`
+- `frontend/src/views/Settings.jsx` — Import tab has two upload cards:
+  1. **Operations Overview** card: single file (preview→confirm) OR multi-file batch (auto-confirms each)
+  2. **Ticket Data** card: `CIS_Ticket_Data_Template.xlsx` format, preview→confirm
+  Accounts must exist in DB before ticket data import.
+
+### #37 — Band rates UI + Excel export UI in Settings ✅
+- Settings.jsx now has **4 tabs**: Coefficients | Band Rates | Import | Export
+- **Band Rates tab**: editable table (A1–B3), edit mode toggles inputs, PATCH per row
+- **Export tab**: account filter checkboxes + "Download Excel Export" button (streams .xlsx)
+- `frontend/src/api/client.js` — added `getBandRates`, `updateBandRate`, `exportExcel`
+
+## PENDING TASKS
+
+(none — all session tasks complete)
+
+---
+
+## IMPORTANT CONSTRAINTS
+
+- **No hardcoded data** — everything reads from DB (imported from Excel)
+- **ECS containers tracked separately** from VMs — do not roll into VM counts
+- **Alan O'Connor (Advantasure)** is a customer resource, 0.0 FTE — exclude from FTE totals
+- **Automation coverage is activity-level** — confirm with Ganeshan before mapping
+- **No SharePoint iframe** — tool must work locally or on Azure Static Web Apps
 
 ---
 
-## KNOWN TECHNICAL QUIRKS
+## LOCAL DEV
 
-- **Windows filesystem bridge**: Edit/Write tools can write null bytes when replacing shorter content → use `tr -d '\000'` or Python to strip. JSX files with backtick template literals truncate in bash heredoc — use Python `open()` write instead.
-- **Docker layer cache**: `docker compose up --build` reuses cached layers. Use `--build-arg CACHEBUST=$(Get-Date -UFormat %s)` to bust the frontend layer.
-- **Cloud Run + SQLite**: DB is baked into the container image. If you update data via the UI, it resets on next deploy. For persistent edits, use the Excel import and re-deploy.
-- **EPERM in Linux sandbox**: Can't run `git config` on Windows-mounted paths from Linux — run git commands from Windows PowerShell directly.
+```bash
+# Backend
+cd backend
+pip install -r requirements.txt
+DATABASE_URL=sqlite:///./cis_ops.db uvicorn main:app --reload --port 8000
+
+# Frontend
+cd frontend
+npm install && npm run dev   # http://localhost:5173
+```
+Or: `startup.bat` (Windows) / `./startup.sh` (Mac/Linux) with Docker.
+
+---
+
+## KNOWN QUIRKS
+
+- **DATABASE_URL secret on Windows**: Never use `echo ... | gcloud secrets create` in cmd.exe — adds `\r`. Use Python: `python -c "open('f.txt','w',newline='').write('...')"` then `gcloud secrets versions add DATABASE_URL --data-file=f.txt`
+- **deploy.yml flag order**: `--quiet` must be the absolute last flag. Cloud SQL flags before it with `\` continuation.
+- **PostgreSQL vs SQLite fallback**: `entrypoint.sh` checks if `DATABASE_URL` starts with `postgres` — if yes, skips SQLite copy. Local dev without `DATABASE_URL` set uses SQLite.
+- **Empty DB after new Cloud SQL**: Alembic creates tables but data is empty — re-import via Settings → Import Excel.
 
 ---
 
-## COEFFICIENT TUNING ALGORITHM
-
-- Takes accounts with known actual FTE (HPS: 14, Advantasure: 15, Compass: 18)
-- Ridge regression (L-BFGS-B) + LOOCV, λ = 0.5/n_accounts
-- Current result: REVIEW (23.8% improvement, LOW confidence — 3 data points)
-- Will auto-apply once Aptia FTE is known
-
----
-*Updated by Claude — 2026-05-25*
+*Updated by Claude — 2026-05-25 (Session 3 end)*
