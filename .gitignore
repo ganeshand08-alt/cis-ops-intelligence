@@ -24,6 +24,10 @@ frontend/.vite/
 # backend/cis_ops.db is intentionally committed — it seeds the demo
 # data/ is the Docker volume mount (not for git)
 data/
+# SQLite journal/WAL files — never commit these (corrupt image DB)
+*.db-journal
+*.db-wal
+*.db-shm
 
 # ── Docker ────────────────────────────────────────────────────────
 .docker/
