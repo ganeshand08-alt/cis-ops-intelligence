@@ -181,7 +181,6 @@ export default function AccountDetail() {
   }
 
   // Activities grouped by category
-  const inScopeActivities = activities.filter(a => a.in_scope)
   const actByCategory = inScopeActivities.reduce((acc, a) => {
     const cat = a.category_name || 'Other'
     if (!acc[cat]) acc[cat] = []
