@@ -2,19 +2,14 @@
 # CIS Ops Intelligence — Cloud Run single-container build
 # React (Node 20) → Python 3.11 slim
 # FastAPI serves both /api/* routes AND the built React SPA
-# No nginx needed — one port, one container, one Cloud Run service
 # ─────────────────────────────────────────────────────────────────
 
 # ── Stage 1: Build React frontend ────────────────────────────────
 FROM node:20-alpine AS frontend-build
 
 WORKDIR /frontend
-
-# Dependencies first for layer caching
 COPY frontend/package*.json ./
 RUN npm ci
-
-# Build the SPA
 COPY frontend/ .
 RUN npm run build
 
@@ -27,21 +22,35 @@ WORKDIR /app
 COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy backend source code
+# Copy backend source (includes cis_ops.db — seeded demo data)
 COPY backend/ ./
 
-# Copy built React app into backend's serving directory
+# Copy built React app into the location backend expects
 COPY --from=frontend-build /frontend/dist ./frontend/dist
 
 # ── Environment ───────────────────────────────────────────────────
-# Cloud Run sets $PORT automatically (default 8080)
 ENV PORT=8080
-# SQLite path — DB is baked in for demo (no managed DB needed)
 ENV DATABASE_URL=sqlite:////app/cis_ops.db
-# CORS open for demo — tighten for production
 ENV CORS_ORIGINS=*
 
 EXPOSE 8080
 
-# Use shell form so $PORT is expanded at runtime
-CMD uvicorn main:app --host 0.0.0.0 --port $PORT
+# Run Alembic migrations first (ensures schema matches models),
+# then seed reference data if tables are empty,
+# then start the API server
+CMD alembic upgrade head && \
+    python -c "
+import os, sys
+sys.path.insert(0, '/app')
+from database import SessionLocal
+from models.account import Account
+db = SessionLocal()
+count = db.query(Account).count()
+db.close()
+if count == 0:
+    print('No data found — running seed...')
+    os.system('python seed_data.py')
+else:
+    print(f'Database ready: {count} accounts found')
+" && \
+    uvicorn main:app --host 0.0.0.0 --port $PORT
