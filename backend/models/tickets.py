@@ -29,6 +29,7 @@ class TicketType(Base):
         nullable=False,
     )
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    effort_hrs: Mapped[float] = mapped_column(Float, nullable=False, default=1.0)
 
     ticket_data: Mapped[List["TicketData"]] = relationship(
         "TicketData", back_populates="ticket_type", cascade="all, delete-orphan"

@@ -215,19 +215,20 @@ AUTOMATION_TYPES = [
 # ---------------------------------------------------------------------------
 
 TICKET_TYPES = [
-    ("Incident — L1 (break-fix, user-raised)", "Incident", 10),
-    ("Incident — L2 (escalated, needs investigation)", "Incident", 20),
-    ("Incident — L3 (critical / major incident)", "Incident", 30),
-    ("Service Request — Standard", "Service Request", 40),
-    ("Service Request — Complex", "Service Request", 50),
-    ("Change Request — Standard", "Change", 60),
-    ("Change Request — Emergency", "Change", 70),
-    ("Problem Ticket (root cause investigation)", "Problem", 80),
-    ("Monitoring Alert (actioned)", "Other", 90),
-    ("Patching Task", "Other", 100),
-    ("Security / Compliance Task", "Other", 110),
-    ("Backup / Recovery Task", "Other", 120),
-    ("Cost Optimisation Task", "Other", 130),
+    # (name, category, sort_order, effort_hrs)
+    ("Incident — L1 (break-fix, user-raised)",         "Incident",        10,  0.5),
+    ("Incident — L2 (escalated, needs investigation)",  "Incident",        20,  1.5),
+    ("Incident — L3 (critical / major incident)",       "Incident",        30,  4.0),
+    ("Service Request — Standard",                      "Service Request", 40,  0.5),
+    ("Service Request — Complex",                       "Service Request", 50,  2.0),
+    ("Change Request — Standard",                       "Change",          60,  1.0),
+    ("Change Request — Emergency",                      "Change",          70,  2.0),
+    ("Problem Ticket (root cause investigation)",        "Problem",         80,  3.0),
+    ("Monitoring Alert (actioned)",                     "Other",           90,  0.25),
+    ("Patching Task",                                   "Other",          100,  1.0),
+    ("Security / Compliance Task",                      "Other",          110,  2.0),
+    ("Backup / Recovery Task",                          "Other",          120,  0.5),
+    ("Cost Optimisation Task",                          "Other",          130,  1.5),
 ]
 
 
@@ -314,10 +315,10 @@ def seed(session) -> dict:
     counts["automation_types"] = session.query(AutomationType).count()
 
     # --- Ticket Types ---
-    for name, category, sort in TICKET_TYPES:
+    for name, category, sort, effort in TICKET_TYPES:
         get_or_create(
             session, TicketType,
-            defaults={"category": category, "sort_order": sort},
+            defaults={"category": category, "sort_order": sort, "effort_hrs": effort},
             name=name,
         )
     session.flush()
