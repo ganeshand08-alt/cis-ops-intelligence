@@ -3,11 +3,48 @@ main.py — FastAPI application entry point for CIS Ops Intelligence API.
 """
 
 import os
+import subprocess
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-app = FastAPI(title="CIS Ops Intelligence API", version="2.0.0")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """
+    Runs after uvicorn binds to port (Cloud Run health check passes).
+    Creates DB schema if missing and seeds reference data if empty.
+    DATABASE_URL is already set by entrypoint.sh before uvicorn starts.
+    """
+    try:
+        from database import create_tables, SessionLocal
+        create_tables()
+        print("Schema ready.")
+
+        from models.account import Account
+        db = SessionLocal()
+        try:
+            count = db.query(Account).count()
+        finally:
+            db.close()
+
+        if count == 0:
+            print("No accounts found — seeding reference data...")
+            result = subprocess.run(
+                ["python", "seed_data.py"],
+                capture_output=True, text=True, cwd="/app", timeout=120
+            )
+            print(result.stdout or result.stderr)
+        else:
+            print(f"DB ready: {count} account(s) found.")
+    except Exception as e:
+        print(f"Lifespan init error (non-fatal): {e}")
+
+    yield  # app is now serving requests
+
+
+app = FastAPI(title="CIS Ops Intelligence API", version="2.0.0", lifespan=lifespan)
 
 # CORS — allow frontend origins from env
 origins = os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")

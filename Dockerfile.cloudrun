@@ -29,12 +29,18 @@ COPY backend/ ./
 COPY --from=frontend-build /frontend/dist ./frontend/dist
 
 # ── Environment ───────────────────────────────────────────────────
-# DATABASE_URL is set at runtime by startup.py (points to /tmp)
+# DATABASE_URL is set at runtime by entrypoint.sh (points to /tmp)
 ENV PORT=8080
 ENV CORS_ORIGINS=*
 
 EXPOSE 8080
 
-# startup.py copies DB to /tmp (writable), creates schema, seeds if needed
-# then uvicorn starts — $PORT is expanded by the shell
-CMD python startup.py && uvicorn main:app --host 0.0.0.0 --port $PORT
+# entrypoint.sh:
+#   1. Copies /app/cis_ops.db → /tmp/cis_ops.db (writable on Cloud Run)
+#   2. Exports DATABASE_URL pointing at /tmp/cis_ops.db
+#   3. exec uvicorn — port binds immediately so Cloud Run health check passes
+# Schema creation + seeding happen in FastAPI lifespan (after port binds).
+COPY backend/entrypoint.sh ./
+RUN chmod +x entrypoint.sh
+
+CMD ["./entrypoint.sh"]
