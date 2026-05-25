@@ -6,9 +6,8 @@ on:
   workflow_dispatch:
 
 env:
-  REGION: asia-south1           # Mumbai — closest to India
+  REGION: asia-south1
   SERVICE: cis-ops-intelligence
-  # Artifact Registry — modern replacement for gcr.io
   REGISTRY: asia-south1-docker.pkg.dev
   REPO: cis-ops
 
@@ -66,9 +65,10 @@ jobs:
             --max-instances 3 \
             --timeout 60 \
             --set-env-vars "CORS_ORIGINS=*,SECRET_KEY=${{ secrets.SECRET_KEY }}" \
-            --add-cloudsql-instances cis-ops-intelligence:asia-south1:cis-ops-db \
-            --set-secrets DATABASE_URL=DATABASE_URL:latest \
             --quiet
+          # Cloud SQL flags — uncomment after Cloud SQL setup is complete:
+          # --add-cloudsql-instances cis-ops-intelligence:asia-south1:cis-ops-db
+          # --set-secrets DATABASE_URL=DATABASE_URL:latest
 
       - name: Print live URL
         run: |
@@ -76,5 +76,5 @@ jobs:
             --region ${{ env.REGION }} \
             --format 'value(status.url)')
           echo "==========================================="
-          echo "✅  Live at: $URL"
+          echo "Live at: $URL"
           echo "==========================================="
