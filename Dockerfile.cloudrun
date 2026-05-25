@@ -35,5 +35,5 @@ ENV CORS_ORIGINS=*
 
 EXPOSE 8080
 
-# Run migrations + seed check, then start the API server
-CMD python startup.py && uvicorn main:app --host 0.0.0.0 --port $PORT
+# Start the API server — DB is pre-seeded and baked into the image
+CMD uvicorn main:app --host 0.0.0.0 --port $PORT
