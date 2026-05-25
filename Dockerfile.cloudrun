@@ -35,22 +35,5 @@ ENV CORS_ORIGINS=*
 
 EXPOSE 8080
 
-# Run Alembic migrations first (ensures schema matches models),
-# then seed reference data if tables are empty,
-# then start the API server
-CMD alembic upgrade head && \
-    python -c "
-import os, sys
-sys.path.insert(0, '/app')
-from database import SessionLocal
-from models.account import Account
-db = SessionLocal()
-count = db.query(Account).count()
-db.close()
-if count == 0:
-    print('No data found — running seed...')
-    os.system('python seed_data.py')
-else:
-    print(f'Database ready: {count} accounts found')
-" && \
-    uvicorn main:app --host 0.0.0.0 --port $PORT
+# Run migrations + seed check, then start the API server
+CMD python startup.py && uvicorn main:app --host 0.0.0.0 --port $PORT
