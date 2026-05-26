@@ -16,8 +16,8 @@ import { useToast } from '../components/Toast.jsx'
 ChartJS.register(ArcElement, CategoryScale, LinearScale, BarElement, Tooltip, Legend)
 
 const PALETTE = [
-  '#6366f1', '#14b8a6', '#f59e0b', '#10b981',
-  '#3b82f6', '#f97316', '#a78bfa', '#ec4899',
+  '#2e1065', '#4c1d95', '#5b21b6', '#6d28d9',
+  '#7c3aed', '#8b5cf6', '#a78bfa', '#c4b5fd',
 ]
 
 // Cloud provider colours
@@ -166,34 +166,68 @@ function EstateTableRow({ account, resources, compute, containers, databases, st
               background: 'var(--surface2)',
               borderTop: '1px solid var(--border)',
               borderBottom: '1px solid var(--border)',
-              padding: '0.75rem 1.25rem',
+              padding: '0.85rem 1.25rem',
             }}>
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-                gap: '0.5rem',
-              }}>
-                {resources.map((r, i) => (
-                  <div key={i} style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '0.4rem 0.75rem',
-                    background: 'var(--surface3)',
-                    borderRadius: 'var(--radius)',
-                    fontSize: '0.78rem',
+              {(() => {
+                const providerColors = { AWS: '#f97316', Azure: '#7c3aed', Other: '#94a3b8' }
+                const groups = {}
+                resources.forEach(r => {
+                  const layer = (r.cloud_layer || '').toUpperCase()
+                  const key = layer.includes('AWS') ? 'AWS' : layer.includes('AZURE') ? 'Azure' : 'Other'
+                  if (!groups[key]) groups[key] = []
+                  groups[key].push(r)
+                })
+                const keys = Object.keys(groups)
+                return (
+                  <div style={{
+                    display: 'grid',
+                    gridTemplateColumns: keys.length > 1 ? `repeat(${keys.length}, 1fr)` : '1fr',
+                    gap: '1.25rem',
                   }}>
-                    <span style={{ color: 'var(--txt-muted)' }}>{r.resource_type_name}</span>
-                    <span style={{
-                      fontWeight: 700,
-                      color: PALETTE[i % PALETTE.length],
-                      marginLeft: '0.5rem',
-                    }}>
-                      {r.quantity.toLocaleString()}
-                    </span>
+                    {keys.map(provider => (
+                      <div key={provider}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.5rem' }}>
+                          <span style={{
+                            width: 8, height: 8, borderRadius: 2,
+                            background: providerColors[provider],
+                            display: 'inline-block', flexShrink: 0,
+                          }} />
+                          <span style={{
+                            fontSize: '0.68rem', fontWeight: 700,
+                            textTransform: 'uppercase', letterSpacing: '0.06em',
+                            color: providerColors[provider],
+                          }}>{provider}</span>
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                          {groups[provider].map((r, i) => (
+                            <div key={i} style={{
+                              display: 'grid',
+                              gridTemplateColumns: '1fr auto',
+                              alignItems: 'center',
+                              gap: '0.5rem',
+                              padding: '0.35rem 0.65rem',
+                              background: 'var(--surface3)',
+                              borderRadius: 'var(--radius)',
+                              fontSize: '0.78rem',
+                              borderLeft: `2px solid ${providerColors[provider]}55`,
+                            }}>
+                              <span style={{
+                                color: 'var(--txt-muted)',
+                                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                              }}>{r.resource_type_name}</span>
+                              <span style={{
+                                fontWeight: 700,
+                                color: providerColors[provider],
+                                whiteSpace: 'nowrap',
+                              }}>{r.quantity.toLocaleString()}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                )
+              })()}
             </div>
           </td>
         </tr>
@@ -574,13 +608,12 @@ export default function CloudEstate() {
       ) : (
         <>
           {/* ── Charts ──────────────────────────────────────────────── */}
-          <div className="chart-grid" style={{ marginBottom: '1.5rem' }}>
+          <div className="chart-grid" style={{ marginBottom: '1.5rem', gridTemplateColumns: '2fr 1fr' }}>
 
             {/* Stacked bar — resources by account */}
             <ChartCard
               title="Resources by Account"
               subtitle="Top resource types stacked per account"
-              style={{ gridColumn: 'span 2' }}
             >
               {filteredAccounts.length === 0 ? (
                 <ChartEmpty message="No accounts to display" />

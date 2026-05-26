@@ -91,8 +91,14 @@ function CategoryCard({ category, activities, selectedActivities, onToggleCatego
           {someSelected && !allSelected && <span style={{ color: 'var(--teal)', fontSize: '0.65rem', fontWeight: 900 }}>−</span>}
         </div>
 
-        <span style={{ fontSize: '0.88rem' }}>{icon}</span>
-        <span style={{ flex: 1, fontSize: '0.8rem', fontWeight: 600, color: selectedCount > 0 ? 'var(--txt)' : 'var(--txt-muted)', lineHeight: 1.3 }}>
+        <span style={{ fontSize: '0.85rem', flexShrink: 0 }}>{icon}</span>
+        <span style={{
+          flex: 1, minWidth: 0,
+          fontSize: '0.75rem', fontWeight: 600,
+          color: selectedCount > 0 ? 'var(--txt)' : 'var(--txt-muted)',
+          whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+          lineHeight: 1,
+        }}>
           {category}
         </span>
 
@@ -334,17 +340,20 @@ export default function ContractEstimator() {
                   <div style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--txt-faint)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '0.4rem' }}>
                     {cloud}
                   </div>
-                  {CLOUD_RESOURCES.filter((r) => r.cloud === cloud).map((r) => (
-                    <div key={r.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
-                      <label style={{ fontSize: '0.8rem', color: 'var(--txt-muted)', flex: 1 }}>{r.label}</label>
-                      <input className="num-input" type="number" min="0"
-                        value={cloudEstate[r.id] || ''} placeholder="0"
-                        onChange={(e) => {
-                          setCloudEstate((p) => ({ ...p, [r.id]: parseInt(e.target.value) || 0 }))
-                          dirty()
-                        }} />
-                    </div>
-                  ))}
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 80px', gap: '0.3rem 0.5rem', alignItems: 'center' }}>
+                    {CLOUD_RESOURCES.filter((r) => r.cloud === cloud).map((r) => (
+                      <React.Fragment key={r.id}>
+                        <label style={{ fontSize: '0.8rem', color: 'var(--txt-muted)', lineHeight: 1.2 }}>{r.label}</label>
+                        <input className="num-input" type="number" min="0"
+                          style={{ width: '100%' }}
+                          value={cloudEstate[r.id] || ''} placeholder="0"
+                          onChange={(e) => {
+                            setCloudEstate((p) => ({ ...p, [r.id]: parseInt(e.target.value) || 0 }))
+                            dirty()
+                          }} />
+                      </React.Fragment>
+                    ))}
+                  </div>
                 </div>
               ))}
           </StepCard>
@@ -378,17 +387,20 @@ export default function ContractEstimator() {
           <StepCard step="4" title="Ticket Volume"
             badge={totalTickets > 0 ? `${totalTickets}/mo` : 'monthly'}
           >
-            {TICKET_TYPES.map((t) => (
-              <div key={t} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
-                <label style={{ fontSize: '0.78rem', color: 'var(--txt-muted)', flex: 1 }}>{t}</label>
-                <input className="num-input" type="number" min="0"
-                  value={ticketVols[t] || ''} placeholder="0"
-                  onChange={(e) => {
-                    setTicketVols((p) => ({ ...p, [t]: parseInt(e.target.value) || 0 }))
-                    dirty()
-                  }} />
-              </div>
-            ))}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 80px', gap: '0.3rem 0.5rem', alignItems: 'center' }}>
+              {TICKET_TYPES.map((t) => (
+                <React.Fragment key={t}>
+                  <label style={{ fontSize: '0.78rem', color: 'var(--txt-muted)', lineHeight: 1.2 }}>{t}</label>
+                  <input className="num-input" type="number" min="0"
+                    style={{ width: '100%' }}
+                    value={ticketVols[t] || ''} placeholder="0"
+                    onChange={(e) => {
+                      setTicketVols((p) => ({ ...p, [t]: parseInt(e.target.value) || 0 }))
+                      dirty()
+                    }} />
+                </React.Fragment>
+              ))}
+            </div>
           </StepCard>
 
           {/* Step 5 — Automation */}

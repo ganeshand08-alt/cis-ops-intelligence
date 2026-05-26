@@ -25,14 +25,8 @@ ChartJS.register(
 
 // ── Palette ───────────────────────────────────────────────────────────────
 const PALETTE = [
-  '#6366f1', // indigo
-  '#14b8a6', // teal
-  '#f59e0b', // amber  
-  '#8b5cf6', // violet
-  '#3b82f6', // blue
-  '#10b981', // emerald
-  '#f97316', // orange
-  '#ec4899', // pink
+  '#2e1065', '#4c1d95', '#5b21b6', '#6d28d9',
+  '#7c3aed', '#8b5cf6', '#a78bfa', '#c4b5fd',
 ]
 
 const CHART_BASE = {
