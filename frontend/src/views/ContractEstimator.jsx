@@ -360,7 +360,7 @@ export default function ContractEstimator() {
             </div>
 
             {/* Category toggle cards */}
-            <div>
+            <div className="category-grid">
               {Object.entries(activityGroups).map(([cat, acts]) => (
                 <CategoryCard
                   key={cat}

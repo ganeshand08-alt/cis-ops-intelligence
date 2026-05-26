@@ -28,13 +28,15 @@ const STATUS_BADGE = {
 const TYPE_BADGE = {
   AI:         'badge badge-ai',
   Infracode:  'badge badge-infracode',
-  ClientMade: 'badge badge-clientmade'
+  ClientMade: 'badge badge-clientmade',
+  'Team Built': 'badge badge-teambuilt'
 }
 
 const TYPE_BORDER = {
   AI:         'var(--purple)',
   Infracode:  'var(--teal)',
-  ClientMade: 'var(--green)'
+  ClientMade: 'var(--green)',
+  'Team Built': '#f97316'
 }
 
 const EMPTY_FORM = {
@@ -392,6 +394,7 @@ export default function AutomationCatalogue() {
                 <option value="AI">AI</option>
                 <option value="Infracode">Infracode</option>
                 <option value="ClientMade">ClientMade</option>
+                <option value="Team Built">Team Built</option>
               </select>
             </div>
           </div>
@@ -525,7 +528,8 @@ function AutomationCard({ auto, editMode, onEdit, onDelete }) {
   return (
     <div className="automation-card" style={{
       padding: '1.5rem',
-      borderLeft: `4px solid ${borderColor}`,
+      borderLeft: `4px solid ${TYPE_BORDER[auto.automation_type] || 'var(--border)'}`,
+      background: auto.automation_type === 'AI' ? 'linear-gradient(135deg, rgba(139,92,246,0.04) 0%, #fff 60%)' : '#fff',
     }}>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.75rem' }}>

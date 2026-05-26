@@ -16,9 +16,16 @@ import { useToast } from '../components/Toast.jsx'
 ChartJS.register(ArcElement, CategoryScale, LinearScale, BarElement, Tooltip, Legend)
 
 const PALETTE = [
-  '#14b8a6', '#6366f1', '#f59e0b', '#4ade80',
-  '#38bdf8', '#f87171', '#a78bfa', '#fb923c',
+  '#6366f1', '#14b8a6', '#f59e0b', '#10b981',
+  '#3b82f6', '#f97316', '#a78bfa', '#ec4899',
 ]
+
+// Cloud provider colours
+const PROVIDER_META = {
+  AWS:   { color: '#f97316', bg: '#fff4e6', icon: '⬡', label: 'AWS' },
+  Azure: { color: '#3b82f6', bg: '#edf4ff', icon: '△', label: 'Azure' },
+  Other: { color: '#94a3b8', bg: '#f8fafc', icon: '☁', label: 'Other' },
+}
 
 // ─── KPI helpers ──────────────────────────────────────────────────────────────
 function isCompute(name) {
@@ -255,6 +262,16 @@ export default function CloudEstate() {
 
   const hasAnyData = allResources.length > 0
 
+  // ── AWS / Azure / Other split ───────────────────────────────────────────────
+  const providerTotals = { AWS: 0, Azure: 0, Other: 0 }
+  allResources.forEach(r => {
+    const layer = r.cloud_layer || ''
+    if (layer.toUpperCase().includes('AWS') || layer === 'AWS') providerTotals.AWS += r.quantity
+    else if (layer.toUpperCase().includes('AZURE') || layer === 'Azure') providerTotals.Azure += r.quantity
+    else providerTotals.Other += r.quantity
+  })
+  const providerKeys = Object.keys(providerTotals).filter(k => providerTotals[k] > 0)
+
   // ── Chart 1: Stacked horizontal bar — top resource types per account ────────
   // Gather all unique resource_type_names across filtered accounts, sorted by total desc
   const typeMap = {}
@@ -307,15 +324,20 @@ export default function CloudEstate() {
     },
   }
 
-  // ── Chart 2: Doughnut by cloud_layer ────────────────────────────────────────
+  // ── Chart 2: Doughnut by cloud provider ─────────────────────────────────────
   const layerMap = {}
   allResources.forEach(r => {
-    const layer = r.cloud_layer || 'Other'
+    const raw = r.cloud_layer || 'Other'
+    const layer = raw.toUpperCase().includes('AWS') ? 'AWS'
+      : raw.toUpperCase().includes('AZURE') ? 'Azure'
+      : raw || 'Other'
     layerMap[layer] = (layerMap[layer] || 0) + r.quantity
   })
   const layerLabels = Object.keys(layerMap)
   const layerValues = layerLabels.map(k => layerMap[k])
-  const layerColors = layerLabels.map((_, i) => PALETTE[i % PALETTE.length])
+  const layerColors = layerLabels.map(l =>
+    PROVIDER_META[l]?.color || PALETTE[layerLabels.indexOf(l) % PALETTE.length]
+  )
 
   const doughnutData = {
     labels: layerLabels,
@@ -402,6 +424,116 @@ export default function CloudEstate() {
         ))}
       </div>
 
+      {/* ── Cloud Provider Split Bento Row ───────────────────────── */}
+      {hasAnyData && providerKeys.length > 0 && (
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: `repeat(${providerKeys.length}, 1fr) 2fr`,
+          gap: '1rem',
+          marginBottom: '1.5rem',
+        }}>
+          {/* Provider KPI cards */}
+          {providerKeys.map(provider => {
+            const meta = PROVIDER_META[provider] || PROVIDER_META.Other
+            const pct = kpiTotal > 0 ? ((providerTotals[provider] / kpiTotal) * 100).toFixed(0) : 0
+            return (
+              <div key={provider} style={{
+                background: '#fff',
+                border: `1.5px solid ${meta.color}22`,
+                borderRadius: 16,
+                padding: '1.25rem 1.5rem',
+                boxShadow: '0 2px 12px rgba(0,0,0,0.06)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.5rem',
+                position: 'relative',
+                overflow: 'hidden',
+              }}>
+                {/* subtle tinted bg stripe */}
+                <div style={{
+                  position: 'absolute', top: 0, left: 0, right: 0, height: 4,
+                  background: meta.color, borderRadius: '16px 16px 0 0',
+                }} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginTop: '0.5rem' }}>
+                  <div style={{
+                    width: 40, height: 40, borderRadius: 10,
+                    background: meta.bg,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontSize: '1.1rem', color: meta.color, fontWeight: 700,
+                  }}>
+                    {provider === 'AWS' ? '⬡' : provider === 'Azure' ? '△' : '☁'}
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '1.7rem', fontWeight: 800, color: 'var(--txt)', lineHeight: 1, letterSpacing: '-0.03em' }}>
+                      {providerTotals[provider].toLocaleString()}
+                    </div>
+                    <div style={{ fontSize: '0.68rem', fontWeight: 600, color: 'var(--txt-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginTop: '0.1rem' }}>
+                      {meta.label} Resources
+                    </div>
+                  </div>
+                </div>
+                {/* Progress bar */}
+                <div style={{ marginTop: '0.35rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
+                    <span style={{ fontSize: '0.68rem', color: 'var(--txt-faint)' }}>% of total</span>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: meta.color }}>{pct}%</span>
+                  </div>
+                  <div style={{ height: 5, background: `${meta.color}18`, borderRadius: 99, overflow: 'hidden' }}>
+                    <div style={{ height: '100%', width: `${pct}%`, background: meta.color, borderRadius: 99 }} />
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+
+          {/* Multi-cloud split bar */}
+          <div style={{
+            background: '#fff',
+            border: '1px solid var(--border)',
+            borderRadius: 16,
+            padding: '1.25rem 1.5rem',
+            boxShadow: '0 2px 12px rgba(0,0,0,0.06)',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+          }}>
+            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--txt)', marginBottom: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Cloud Distribution
+            </div>
+            {/* Stacked bar */}
+            <div style={{ display: 'flex', height: 24, borderRadius: 8, overflow: 'hidden', gap: 2, marginBottom: '0.65rem' }}>
+              {providerKeys.map(p => {
+                const meta = PROVIDER_META[p] || PROVIDER_META.Other
+                const pct = kpiTotal > 0 ? (providerTotals[p] / kpiTotal) * 100 : 0
+                return (
+                  <div key={p} title={`${meta.label}: ${providerTotals[p].toLocaleString()}`} style={{
+                    height: '100%', width: `${pct}%`, background: meta.color,
+                    minWidth: pct > 0 ? 6 : 0,
+                    borderRadius: 4,
+                    transition: 'width 0.3s',
+                  }} />
+                )
+              })}
+            </div>
+            {/* Legend */}
+            <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+              {providerKeys.map(p => {
+                const meta = PROVIDER_META[p] || PROVIDER_META.Other
+                const pct = kpiTotal > 0 ? ((providerTotals[p] / kpiTotal) * 100).toFixed(0) : 0
+                return (
+                  <div key={p} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                    <span style={{ width: 10, height: 10, borderRadius: 3, background: meta.color, flexShrink: 0 }} />
+                    <span style={{ fontSize: '0.72rem', color: 'var(--txt-muted)', fontWeight: 500 }}>
+                      {meta.label} <strong style={{ color: 'var(--txt)' }}>{pct}%</strong>
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ── Account filter chips ──────────────────────────────────────── */}
       <div className="filter-bar" style={{ marginBottom: '1.25rem' }}>
         <div className="chip-row">
@@ -465,10 +597,10 @@ export default function CloudEstate() {
               )}
             </ChartCard>
 
-            {/* Doughnut — by cloud layer */}
+            {/* Doughnut — by cloud provider */}
             <ChartCard
-              title="Resources by Layer"
-              subtitle="Breakdown by cloud service category"
+              title="By Cloud Provider"
+              subtitle="Resource distribution across AWS / Azure"
             >
               {layerLabels.length === 0 ? (
                 <ChartEmpty message="No layer data available" />
@@ -543,6 +675,168 @@ export default function CloudEstate() {
             </div>
           </div>
         </>
+      )}
+    </div>
+  )
+}
+
+                    <span style={{ width: 10, height: 10, borderRadius: 3, background: meta.color, flexShrink: 0 }} />
+                    <span style={{ fontSize: '0.72rem', color: 'var(--txt-muted)', fontWeight: 500 }}>
+                      {meta.label} <strong style={{ color: 'var(--txt)' }}>{pct}%</strong>
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Account filter chips ──────────────────────────────────────── */}
+      <div className="filter-bar" style={{ marginBottom: '1.25rem' }}>
+        <div className="chip-row">
+          <button
+            className={`chip${activeAcct === 'all' ? ' active' : ''}`}
+            onClick={() => setActiveAcct('all')}
+          >
+            All Accounts
+          </button>
+          {accounts.map(a => (
+            <button
+              key={a.id}
+              className={`chip${activeAcct === a.id ? ' active' : ''}`}
+              onClick={() => setActiveAcct(a.id)}
+            >
+              {a.name}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* ── Empty state ───────────────────────────────────────────────── */}
+      {!hasAnyData ? (
+        <div style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '4rem 2rem',
+          gap: '1rem',
+          color: 'var(--txt-muted)',
+        }}>
+          <span style={{ fontSize: '2.5rem', opacity: 0.3 }}>☁️</span>
+          <p style={{ fontSize: '0.9rem', textAlign: 'center', maxWidth: 420 }}>
+            No cloud estate data — import an Operations Overview Excel file via Settings → Import
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* ── Charts ──────────────────────────────────────────────── */}
+          <div className="chart-grid" style={{ marginBottom: '1.5rem' }}>
+
+            {/* Stacked bar — resources by account */}
+            <ChartCard
+              title="Resources by Account"
+              subtitle="Top resource types stacked per account"
+              style={{ gridColumn: 'span 2' }}
+            >
+              {filteredAccounts.length === 0 ? (
+                <ChartEmpty message="No accounts to display" />
+              ) : (
+                <>
+                  <div className="chart-wrap" style={{ height: Math.max(160, filteredAccounts.length * 44) }}>
+                    <Bar data={stackedBarData} options={stackedBarOpts} />
+                  </div>
+                  <ChartLegend items={topTypes.map((name, i) => ({
+                    label: `${name} (${(typeMap[name] || 0).toLocaleString()})`,
+                    color: PALETTE[i % PALETTE.length],
+                  }))} />
+                </>
+              )}
+            </ChartCard>
+
+            {/* Doughnut — by cloud provider */}
+            <ChartCard
+              title="By Cloud Provider"
+              subtitle="Resource distribution across AWS / Azure"
+            >
+              {layerLabels.length === 0 ? (
+                <ChartEmpty message="No provider data available" />
+              ) : (
+                <>
+                  <div className="chart-wrap" style={{ maxWidth: 220, margin: '0 auto' }}>
+                    <Doughnut data={doughnutData} options={doughnutOpts} />
+                  </div>
+                  <ChartLegend items={layerLabels.map((l, i) => ({
+                    label: `${l} (${layerValues[i].toLocaleString()})`,
+                    color: layerColors[i],
+                  }))} />
+                </>
+              )}
+            </ChartCard>
+
+          </div>
+
+          {/* ── Detail table ────────────────────────────────────────── */}
+          <div className="card" style={{ padding: 0 }}>
+            <div className="section-header" style={{
+              padding: '1rem 1.25rem',
+              borderBottom: '1px solid var(--border)',
+              marginBottom: 0,
+            }}>
+              <span className="section-title">Estate Detail by Account</span>
+              <span style={{ fontSize: '0.78rem', color: 'var(--txt-muted)' }}>
+                {filteredAccounts.length} account{filteredAccounts.length !== 1 ? 's' : ''} · click row to expand
+              </span>
+            </div>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr>
+                    {['Account', 'Cloud Platform', 'Compute', 'Containers', 'DB', 'Storage', 'Other', 'Total'].map(col => (
+                      <th key={col} style={{
+                        padding: '0.65rem 1rem',
+                        textAlign: ['Compute', 'Containers', 'DB', 'Storage', 'Other', 'Total'].includes(col) ? 'right' : 'left',
+                        fontSize: '0.69rem',
+                        fontWeight: 600,
+                        letterSpacing: '0.05em',
+                        textTransform: 'uppercase',
+                        color: 'var(--txt-muted)',
+                        borderBottom: '1px solid var(--border)',
+                        whiteSpace: 'nowrap',
+                        background: 'var(--surface)',
+                      }}>
+                        {col}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredAccounts.map(acc => {
+                    const stats = accountStats(acc.id)
+                    return (
+                      <EstateTableRow
+                        key={acc.id}
+                        account={acc}
+                        resources={stats.rows}
+                        compute={stats.compute}
+                        containers={stats.containers}
+                        databases={stats.databases}
+                        storage={stats.storage}
+                        other={stats.other}
+                        total={stats.total}
+                      />
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
       )}
     </div>
   )

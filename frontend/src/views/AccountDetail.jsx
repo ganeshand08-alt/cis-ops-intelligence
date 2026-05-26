@@ -223,7 +223,7 @@ export default function AccountDetail() {
             <StatusPill status={account.status} onHero />
           </div>
           <div className="account-meta">
-            <CloudPlatformPills account={account} estate={estate} />
+            <CloudPlatformPills account={account} estate={estate} onHero />
             {account.contract_type && (
               <span className="info-pill">📄 {account.contract_type}</span>
             )}
@@ -445,7 +445,7 @@ export default function AccountDetail() {
 }
 
 // ─── Cloud platform pills derived from estate data ─────────────────────────
-function CloudPlatformPills({ account, estate }) {
+function CloudPlatformPills({ account, estate, onHero }) {
   const platforms = useMemo(() => {
     const layers = new Set(
       (Array.isArray(estate) ? estate : [])
@@ -459,6 +459,24 @@ function CloudPlatformPills({ account, estate }) {
   }, [estate, account])
 
   if (platforms.length === 0) return null
+
+  if (onHero) {
+    return (
+      <>
+        {platforms.map(p => (
+          <span key={p} style={{
+            display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
+            fontSize: '0.72rem', fontWeight: 600,
+            padding: '0.2rem 0.65rem', borderRadius: 20,
+            background: 'rgba(255,255,255,0.15)',
+            color: '#fff',
+            border: '1px solid rgba(255,255,255,0.25)',
+            marginRight: '0.35rem',
+          }}>☁ {p}</span>
+        ))}
+      </>
+    )
+  }
 
   return (
     <>

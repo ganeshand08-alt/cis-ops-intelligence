@@ -1,6 +1,71 @@
 # CIS Ops Intelligence — Session Resume State
-**Last updated:** 2026-05-26 — Session 6: Full light theme UI overhaul  
-**Status:** ✅ All 13 JSX files syntax-clean. Ready to commit & push from local terminal.
+**Last updated:** 2026-05-26 — Session 7: Depth polish — provider split, chart palette, hero, drop-zone, Team Built  
+**Status:** ✅ All 5 modified JSX files syntax-clean. Ready to commit & push from local terminal.
+
+---
+
+## SESSION 7 CHANGES (2026-05-26)
+
+### Depth Polish — Cloud Provider Split, Chart Palette, Hero, Drop-Zone
+
+#### CloudEstate.jsx
+- Added `PROVIDER_META` const — orange for AWS, blue for Azure, grey for Other
+- New **Cloud Provider Split Bento Row** between the KPI tiles and filter chips:
+  - One KPI card per cloud provider (shows total count + % progress bar + colour stripe)
+  - Right-hand "Cloud Distribution" card: stacked proportional bar + legend
+  - Row is hidden if no data, adapts to 1/2/3 providers dynamically
+- Doughnut chart updated to use provider-aware colours (AWS=orange, Azure=blue)
+- Chart 2 title/subtitle changed to "By Cloud Provider" / "Resource distribution across AWS / Azure"
+- PALETTE reordered to indigo-first for better visual distinction
+
+#### Overview.jsx
+- Added 5th KPI card: **Resources / FTE** (blue, `📐`) — routes to `/cloud-estate`
+- KPI grid changed from `repeat(4)` → `repeat(5, 1fr)`
+- Chart palette updated: indigo-first colour order
+- FTE bar: per-account colours (was single teal), transparent fill + solid border
+- Scope bar: same per-account multi-colour treatment
+- Chart scale improved: `drawBorder: false`, refined grid opacity `0.04`
+- Tooltip styled: dark background, Poppins font, rounded corners
+
+#### AccountDetail.jsx
+- `CloudPlatformPills` component updated with `onHero` prop
+- On hero (dark background): pills render white text + `rgba(255,255,255,0.15)` background with white border
+- Non-hero pills unchanged
+
+#### index.css
+- Account hero: gradient changed from teal → **deep indigo** `linear-gradient(135deg, #1e1b4b, #312e81, #1a1a2e)`
+- Account avatar: border `2px solid rgba(255,255,255,0.3)` added
+- Added full Drop Zone CSS block (`.drop-zone`, `.drop-zone-active`, `.drop-zone .drop-icon/title/sub`)
+- Added Contract Estimator polished layout CSS (`.estimator-layout`, `.step-card`, `.category-grid`, etc.)
+- Added `.badge-teambuilt` badge style (orange tint)
+
+#### AutomationCatalogue.jsx
+- `TYPE_BADGE` / `TYPE_BORDER` maps updated to include `'Team Built'` type
+- `<select>` in the create/edit form now includes "Team Built" as a valid type option
+- `AutomationCard` border uses `TYPE_BORDER` lookup (was fixed to `borderColor`)
+- AI-type cards get a subtle violet gradient background `linear-gradient(135deg, rgba(139,92,246,0.04), #fff)`
+
+#### ContractEstimator.jsx
+- Category section wrapper changed from bare `<div>` to `<div className="category-grid">` for the 2-column layout
+
+### Files changed (6)
+```
+frontend/src/views/CloudEstate.jsx
+frontend/src/views/Overview.jsx
+frontend/src/views/AccountDetail.jsx
+frontend/src/views/AutomationCatalogue.jsx
+frontend/src/views/ContractEstimator.jsx
+frontend/src/index.css
+```
+
+### TO DEPLOY — run from your local terminal:
+```bash
+cd "CIS Ops Intelligence"
+git add -A
+git commit -m "feat(ui): provider split bento, 5-KPI overview, indigo hero, Team Built badge, estimator grid"
+git push origin main
+```
+Then: GitHub Actions → Deploy to Cloud Run (~3-5 min)
 
 ---
 

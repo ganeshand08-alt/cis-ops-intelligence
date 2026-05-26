@@ -24,7 +24,16 @@ ChartJS.register(
 )
 
 // ── Palette ───────────────────────────────────────────────────────────────
-const PALETTE = ['#14b8a6', '#8b5cf6', '#f59e0b', '#3b82f6', '#f97316', '#ef4444', '#10b981', '#ec4899']
+const PALETTE = [
+  '#6366f1', // indigo
+  '#14b8a6', // teal
+  '#f59e0b', // amber  
+  '#8b5cf6', // violet
+  '#3b82f6', // blue
+  '#10b981', // emerald
+  '#f97316', // orange
+  '#ec4899', // pink
+]
 
 const CHART_BASE = {
   plugins: { legend: { display: false }, tooltip: { enabled: true } },
@@ -38,6 +47,7 @@ const KPI_CONFIGS = [
   { key: 'activities', icon: '⚡', iconBg: '#fff4e6', iconColor: '#f97316', label: 'Total Activities',  route: '/activities'  },
   { key: 'cloud',      icon: '☁️', iconBg: '#edfbf5', iconColor: '#10b981', label: 'Cloud Resources',   route: '/cloud-estate'},
   { key: 'auto',       icon: '🤖', iconBg: '#f3eeff', iconColor: '#8b5cf6', label: 'Live Automations',  route: '/automation'  },
+  { key: 'rfte',       icon: '📐', iconBg: '#edf4ff', iconColor: '#3b82f6', label: 'Resources / FTE',   route: '/cloud-estate'},
 ]
 
 // ── Helpers ───────────────────────────────────────────────────────────────
@@ -169,11 +179,14 @@ export default function Overview() {
     ? Math.round(summaries.reduce((s, a) => s + (a.activities || 0), 0) / summaries.length / totalActs * 100)
     : 0
 
+  const resourcesPerFTE = billableFTE > 0 ? (totalResources / billableFTE).toFixed(1) : '—'
+
   const kpiValues = {
     fte: billableFTE.toFixed(1),
     activities: totalActs,
     cloud: totalResources.toLocaleString(),
     auto: liveAutos,
+    rfte: resourcesPerFTE,
   }
 
   // ── Band donut ────────────────────────────────────────────────────────
@@ -195,8 +208,10 @@ export default function Overview() {
     datasets: [{
       label: 'FTE',
       data: summaries.map((a) => a.fte_count || 0),
-      backgroundColor: summaries.map((_, i) => PALETTE[i % PALETTE.length]),
-      borderRadius: 8,
+      backgroundColor: summaries.map((_, i) => PALETTE[i % PALETTE.length] + 'CC'),
+      borderColor: summaries.map((_, i) => PALETTE[i % PALETTE.length]),
+      borderWidth: 1.5,
+      borderRadius: 10,
       borderSkipped: false,
     }],
   }
@@ -207,10 +222,10 @@ export default function Overview() {
     datasets: [{
       label: 'Activities',
       data: summaries.map((a) => a.activities || 0),
-      backgroundColor: 'rgba(20,184,166,.18)',
-      borderColor: '#14b8a6',
-      borderWidth: 2,
-      borderRadius: 8,
+      backgroundColor: summaries.map((_, i) => PALETTE[i % PALETTE.length] + 'CC'),
+      borderColor: summaries.map((_, i) => PALETTE[i % PALETTE.length]),
+      borderWidth: 1.5,
+      borderRadius: 10,
       borderSkipped: false,
     }],
   }
@@ -239,8 +254,28 @@ export default function Overview() {
   const barOpts = {
     ...CHART_BASE,
     scales: {
-      x: { grid: { display: false }, ticks: { font: { family: 'Poppins', size: 11 }, color: '#94a3b8' } },
-      y: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { font: { family: 'Poppins', size: 11 }, color: '#94a3b8' }, border: { display: false } },
+      x: {
+        grid: { display: false },
+        ticks: { font: { family: 'Poppins', size: 11 }, color: '#94a3b8' },
+        border: { display: false },
+      },
+      y: {
+        grid: { color: 'rgba(0,0,0,0.04)', drawBorder: false },
+        ticks: { font: { family: 'Poppins', size: 11 }, color: '#94a3b8' },
+        border: { display: false },
+      },
+    },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: 'rgba(15,23,42,0.9)',
+        titleFont: { family: 'Poppins', size: 12, weight: '600' },
+        bodyFont: { family: 'Poppins', size: 11 },
+        padding: 10,
+        cornerRadius: 8,
+        borderColor: 'rgba(255,255,255,0.1)',
+        borderWidth: 1,
+      },
     },
   }
 
@@ -267,7 +302,7 @@ export default function Overview() {
     <div className="page">
 
       {/* ── KPI Row ────────────────────────────────────────────────────── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1.25rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '1.25rem' }}>
         {KPI_CONFIGS.map((cfg) => (
           <div
             key={cfg.key}
