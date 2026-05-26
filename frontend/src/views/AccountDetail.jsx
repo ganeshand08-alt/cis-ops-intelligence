@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react'
+import React, { useEffect, useState, useCallback, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
   Chart as ChartJS,
@@ -53,26 +53,34 @@ function SectionHeader({ title, count }) {
   )
 }
 
-function StatusPill({ status }) {
+function StatusPill({ status, onHero }) {
+  if (onHero) {
+    // White pill on teal hero background
+    const dot = status === 'Active' ? '🟢' : status === 'Live' ? '🟢' : '🟡'
+    return (
+      <span style={{
+        display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
+        padding: '0.2rem 0.7rem', borderRadius: 20,
+        fontSize: '0.72rem', fontWeight: 600,
+        background: 'rgba(255,255,255,0.2)',
+        color: '#fff',
+        border: '1px solid rgba(255,255,255,0.35)',
+      }}>{dot} {status}</span>
+    )
+  }
   const colours = {
-    Live: { bg: 'rgba(74,222,128,.12)', fg: 'var(--green)' },
-    'In Build': { bg: 'rgba(56,189,248,.12)', fg: 'var(--sky)' },
-    Planned: { bg: 'rgba(212,144,15,.12)', fg: 'var(--amber)' },
-    Active: { bg: 'rgba(74,222,128,.12)', fg: 'var(--green)' },
+    Live:       { bg: 'rgba(16,185,129,.12)', fg: '#059669' },
+    'In Build': { bg: 'rgba(59,130,246,.12)', fg: '#2563eb' },
+    Planned:    { bg: 'rgba(245,158,11,.12)',  fg: '#d97706' },
+    Active:     { bg: 'rgba(16,185,129,.12)', fg: '#059669' },
+    Inactive:   { bg: 'var(--surface3)',       fg: 'var(--txt-muted)' },
   }
   const c = colours[status] || { bg: 'var(--surface3)', fg: 'var(--txt-muted)' }
   return (
     <span style={{
-      display: 'inline-block',
-      padding: '0.15rem 0.55rem',
-      borderRadius: 20,
-      fontSize: '0.7rem',
-      fontWeight: 600,
-      background: c.bg,
-      color: c.fg,
-    }}>
-      {status}
-    </span>
+      display: 'inline-block', padding: '0.15rem 0.55rem', borderRadius: 20,
+      fontSize: '0.7rem', fontWeight: 600, background: c.bg, color: c.fg,
+    }}>{status}</span>
   )
 }
 
@@ -142,7 +150,8 @@ export default function AccountDetail() {
   // `activities` is already filtered to in_scope=true from the API call
   const inScopeActivities = activities
   const billableResources = resources.filter(r => !r.is_customer_side)
-  const totalFTE          = billableResources.reduce((s, r) => s + (r.allocation_fte || 0), 0)
+  const billableFTE       = billableResources.reduce((s, r) => s + (r.allocation_fte || 0), 0)
+  const totalFTE          = billableFTE
   const totalTickets      = tickets.reduce((s, t) => s + (t.volume || 0), 0)
   const totalEffortFTE    = tickets.reduce((s, t) => s + ((t.volume || 0) * (t.effort_hrs || 0)), 0) / 160
 
@@ -150,6 +159,9 @@ export default function AccountDetail() {
   const estateRows = (Array.isArray(estate) ? estate : [])
     .filter(e => (e.quantity || 0) > 0)
     .sort((a, b) => (b.quantity || 0) - (a.quantity || 0))
+
+  // Total managed resources (sum of quantities)
+  const totalResources = estate.reduce((s, e) => s + (e.quantity || 0), 0)
 
   // Ticket chart
   const ticketChartData = tickets.length > 0 ? {
@@ -208,17 +220,15 @@ export default function AccountDetail() {
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
             <h2 className="account-name">{account.name}</h2>
-            <StatusPill status={account.status} />
+            <StatusPill status={account.status} onHero />
           </div>
           <div className="account-meta">
-            {account.cloud_primary && (
-              <span className="info-pill">☁ {account.cloud_primary}</span>
-            )}
+            <CloudPlatformPills account={account} estate={estate} />
             {account.contract_type && (
               <span className="info-pill">📄 {account.contract_type}</span>
             )}
             {account.notes && (
-              <span style={{ fontSize: '0.78rem', color: 'var(--txt-muted)', fontStyle: 'italic' }}>
+              <span style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.75)', fontStyle: 'italic' }}>
                 {account.notes}
               </span>
             )}
@@ -233,6 +243,12 @@ export default function AccountDetail() {
         <KpiMini label="Automations Live" value={account.automations ?? automations.filter(a => a.status === 'Live').length} sub="active automations" accent="var(--green)" />
         <KpiMini label="Cloud Resources" value={(account.cloud_resources ?? estateRows.reduce((s, e) => s + e.quantity, 0)).toLocaleString()} sub="managed assets" accent="var(--purple)" />
         <KpiMini label="Monthly Tickets" value={totalTickets > 0 ? totalTickets.toLocaleString() : '—'} sub={totalTickets > 0 ? `≈ ${totalEffortFTE.toFixed(1)} FTE effort` : 'No ticket data'} accent="var(--sky)" />
+        <KpiMini
+          label="Resources / FTE"
+          value={billableFTE > 0 ? (totalResources / billableFTE).toFixed(1) : '—'}
+          sub="cloud assets per FTE"
+          accent="var(--blue)"
+        />
       </div>
 
       {/* ── Detail grid ───────────────────────────────────────────────── */}
@@ -425,5 +441,30 @@ export default function AccountDetail() {
 
       </div>
     </div>
+  )
+}
+
+// ─── Cloud platform pills derived from estate data ─────────────────────────
+function CloudPlatformPills({ account, estate }) {
+  const platforms = useMemo(() => {
+    const layers = new Set(
+      (Array.isArray(estate) ? estate : [])
+        .map(e => e.resource_type?.cloud_layer)
+        .filter(Boolean)
+    )
+    if (layers.size === 0) {
+      return account?.cloud_primary ? [account.cloud_primary] : []
+    }
+    return Array.from(layers)
+  }, [estate, account])
+
+  if (platforms.length === 0) return null
+
+  return (
+    <>
+      {platforms.map(p => (
+        <span key={p} className="info-pill">☁ {p}</span>
+      ))}
+    </>
   )
 }

@@ -284,7 +284,7 @@ export default function AutomationCatalogue() {
         </div>
       </div>
 
-      <div className="kpi-grid" style={{ marginBottom: '1.5rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem', marginBottom: '1.25rem' }}>
         <KpiCard label="Live Automations"     value={kpis.live}                accentColor="var(--green)"  />
         <KpiCard label="Hours Saved / Month"  value={kpis.totalHrs.toFixed(0)} subValue="across all automations" accentColor="var(--teal)" />
         <KpiCard label="FTE Equivalent Saved" value={kpis.totalFte.toFixed(2)} accentColor="var(--purple)" />
@@ -326,7 +326,7 @@ export default function AutomationCatalogue() {
           <p>No automations match the current filters.</p>
         </div>
       ) : (
-        <div className="automation-grid">
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem', padding: '0' }}>
           {filtered.map((auto) => (
             <AutomationCard
               key={auto.id} auto={auto} editMode={editMode}
@@ -523,43 +523,44 @@ function AutomationCard({ auto, editMode, onEdit, onDelete }) {
   const roi         = auto.roi || {}
 
   return (
-    <div className="automation-card" style={{ borderLeftColor: borderColor }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.5rem' }}>
-        <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-          {auto.automation_type && <span className={TYPE_BADGE[auto.automation_type] || 'badge'}>{auto.automation_type}</span>}
-          {auto.status && <span className={STATUS_BADGE[auto.status] || 'badge'}>{auto.status}</span>}
-        </div>
-        {editMode && (
-          <div style={{ display: 'flex', gap: '0.3rem' }}>
-            <button className="btn btn-ghost" style={{ padding: '0.2rem 0.6rem', fontSize: '0.78rem' }} onClick={onEdit}>
-              &#9998; Edit
-            </button>
-            <button className="btn btn-ghost" style={{ padding: '0.2rem 0.6rem', fontSize: '0.78rem', color: '#ef4444' }} onClick={onDelete}>
-              &#128465;
-            </button>
+    <div className="automation-card" style={{
+      padding: '1.5rem',
+      borderLeft: `4px solid ${borderColor}`,
+    }}>
+      {/* Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.75rem' }}>
+        <div>
+          <div style={{ fontWeight: 700, fontSize: '0.98rem', color: 'var(--txt)', lineHeight: 1.3 }}>{auto.name}</div>
+          <div style={{ fontSize: '0.75rem', color: 'var(--txt-faint)', marginTop: '0.2rem' }}>
+            {auto.domain || auto.tool_tech || ''}
           </div>
+        </div>
+        {auto.status && <span className={STATUS_BADGE[auto.status] || 'badge'}>{auto.status}</span>}
+      </div>
+
+      {/* Meta row */}
+      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.75rem', alignItems: 'center' }}>
+        {auto.automation_type && <span className={TYPE_BADGE[auto.automation_type] || 'badge'}>{auto.automation_type}</span>}
+        {auto.tool_tech && (
+          <span style={{ fontSize: '0.72rem', color: 'var(--txt-muted)', background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 20, padding: '0.15rem 0.55rem' }}>
+            {auto.tool_tech}
+          </span>
+        )}
+        {auto.origin_account_name && (
+          <span style={{ fontSize: '0.72rem', color: 'var(--txt-muted)' }}>📍 {auto.origin_account_name}</span>
         )}
       </div>
 
-      <h3 style={{ fontSize: '0.98rem', fontWeight: 700, marginBottom: '0.3rem', color: 'var(--txt)' }}>
-        {auto.name}
-      </h3>
-
-      <div style={{ fontSize: '0.78rem', color: 'var(--txt-muted)', marginBottom: '0.4rem' }}>
-        {auto.domain && <span>Domain: <strong style={{ color: 'var(--txt)' }}>{auto.domain}</strong></span>}
-        {auto.domain && auto.tool_tech && <span style={{ margin: '0 0.4rem', color: 'var(--txt-faint)' }}>·</span>}
-        {auto.tool_tech && <span>Tool: <strong style={{ color: 'var(--txt)' }}>{auto.tool_tech}</strong></span>}
-      </div>
-
-      {auto.origin_account_name && (
-        <div style={{ fontSize: '0.75rem', color: 'var(--txt-faint)', marginBottom: '0.5rem' }}>
-          <span style={{ marginRight: '0.3rem' }}>&#127970;</span>
-          Origin: <span style={{ color: 'var(--teal)', fontWeight: 600 }}>{auto.origin_account_name}</span>
-        </div>
+      {/* Description */}
+      {auto.description && (
+        <p style={{ fontSize: '0.8rem', color: 'var(--txt-muted)', marginBottom: '0.75rem', lineHeight: 1.5 }}>
+          {auto.description}
+        </p>
       )}
 
+      {/* Applicable accounts */}
       {(auto.applicable_account_names || []).length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem', marginBottom: '0.6rem' }}>
+        <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
           {auto.applicable_account_names.map((name) => (
             <span key={name} style={{
               fontSize: '0.7rem', padding: '0.15rem 0.55rem', borderRadius: '20px',
@@ -572,45 +573,53 @@ function AutomationCard({ auto, editMode, onEdit, onDelete }) {
         </div>
       )}
 
-      {auto.description && (
-        <p style={{ fontSize: '0.78rem', color: 'var(--txt-muted)', marginBottom: '0.6rem', lineHeight: 1.5 }}>
-          {auto.description.length > 120 ? auto.description.slice(0, 117) + '...' : auto.description}
-        </p>
-      )}
-
+      {/* Linked activities */}
       {linked.length > 0 && (
-        <>
-          <div className="divider" style={{ margin: '0.5rem 0' }} />
-          <div style={{ fontSize: '0.75rem', color: 'var(--txt-muted)', marginBottom: '0.3rem', fontWeight: 600 }}>
-            Linked Activities ({linked.length})
-          </div>
-          <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-            {linked.slice(0, 4).map((la, i) => (
-              <li key={i} style={{ fontSize: '0.77rem', color: 'var(--txt-muted)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <span style={{ color: 'var(--teal)', fontSize: '0.7rem' }}>&#8226;</span>
-                {la.name || `Activity #${la.id}`}
-                {la.complexity && <span style={{ color: 'var(--txt-faint)', fontSize: '0.68rem' }}>[{la.complexity}]</span>}
-              </li>
-            ))}
-            {linked.length > 4 && <li style={{ fontSize: '0.72rem', color: 'var(--txt-faint)' }}>...and {linked.length - 4} more</li>}
-          </ul>
-        </>
+        <div style={{ fontSize: '0.75rem', color: 'var(--txt-muted)', marginBottom: '0.5rem' }}>
+          <span style={{ fontWeight: 600 }}>Linked Activities:</span>{' '}
+          {linked.slice(0, 3).map((la, i) => (
+            <span key={i}>
+              {i > 0 && <span style={{ color: 'var(--txt-faint)' }}>, </span>}
+              {la.name || `Activity #${la.id}`}
+            </span>
+          ))}
+          {linked.length > 3 && <span style={{ color: 'var(--txt-faint)' }}> +{linked.length - 3} more</span>}
+        </div>
       )}
 
-      {(roi.hours_saved_monthly || roi.error_reduction_pct || roi.quality_improvement) && (
-        <>
-          <div className="divider" style={{ margin: '0.6rem 0' }} />
-          <div style={{ fontSize: '0.78rem', color: 'var(--txt-muted)', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'baseline' }}>
-            {roi.hours_saved_monthly > 0 && <span style={{ fontWeight: 600, color: 'var(--teal)' }}>{roi.hours_saved_monthly} hrs/mo</span>}
-            {roi.fte_equivalent_saved > 0 && <span>{roi.fte_equivalent_saved.toFixed(2)} FTE saved</span>}
-            {roi.error_reduction_pct > 0 && <span>Error &#8595; {roi.error_reduction_pct}%</span>}
-          </div>
-          {roi.quality_improvement && (
-            <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: 'var(--txt-faint)', fontStyle: 'italic' }}>
-              "{roi.quality_improvement}"
+      {/* ROI */}
+      {(roi.hours_saved_monthly > 0 || roi.cost_saved_monthly_usd || roi.error_reduction_pct > 0) && (
+        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '0.5rem', paddingTop: '0.5rem', borderTop: '1px solid var(--border-soft)' }}>
+          {roi.hours_saved_monthly > 0 && (
+            <div style={{ fontSize: '0.75rem' }}>
+              <span style={{ color: 'var(--txt-faint)' }}>Saves </span>
+              <span style={{ fontWeight: 600, color: 'var(--green)' }}>{roi.hours_saved_monthly}h/mo</span>
             </div>
           )}
-        </>
+          {roi.fte_equivalent_saved > 0 && (
+            <div style={{ fontSize: '0.75rem' }}>
+              <span style={{ fontWeight: 600, color: 'var(--teal)' }}>{roi.fte_equivalent_saved.toFixed(2)} FTE</span>
+            </div>
+          )}
+          {roi.cost_saved_monthly_usd > 0 && (
+            <div style={{ fontSize: '0.75rem' }}>
+              <span style={{ fontWeight: 600, color: 'var(--teal)' }}>${Number(roi.cost_saved_monthly_usd).toLocaleString()}/mo</span>
+            </div>
+          )}
+          {roi.error_reduction_pct > 0 && (
+            <div style={{ fontSize: '0.75rem', color: 'var(--txt-muted)' }}>
+              Error &#8595; {roi.error_reduction_pct}%
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Edit actions */}
+      {editMode && (
+        <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid var(--border-soft)' }}>
+          <button className="btn btn-ghost btn-sm" style={{ fontSize: '0.78rem', padding: '0.2rem 0.6rem' }} onClick={onEdit}>&#9998; Edit</button>
+          <button className="btn btn-sm" style={{ background: 'var(--red-dim, rgba(239,68,68,0.12))', color: '#ef4444', fontSize: '0.78rem', padding: '0.2rem 0.6rem' }} onClick={onDelete}>&#128465; Delete</button>
+        </div>
       )}
     </div>
   )

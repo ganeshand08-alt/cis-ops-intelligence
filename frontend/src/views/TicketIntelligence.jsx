@@ -212,10 +212,10 @@ export default function TicketIntelligence() {
 
       {/* KPIs */}
       <div className="kpi-grid" style={{ marginBottom: '1.5rem' }}>
-        <KpiCard label="Total Vol / Month" value={kpis.totalVol.toLocaleString()} subValue="across all accounts" accentColor="var(--teal)" />
-        <KpiCard label="Avg Effort / Ticket" value={`${kpis.avgEffort.toFixed(1)}h`} subValue="weighted average" accentColor="var(--amber)" />
-        <KpiCard label="FTE from Tickets" value={kpis.totalFte.toFixed(2)} subValue="practice-wide" accentColor="var(--purple)" />
-        <KpiCard label="Accounts with Data" value={kpis.accountsWithData} subValue={`of ${accounts.length} accounts`} accentColor="var(--green)" />
+        <KpiCard label="Total Vol / Month" value={kpis.totalVol.toLocaleString()} subValue="across all accounts" accentColor="var(--teal)" icon="🎫" iconBg="var(--teal-dim)" />
+        <KpiCard label="Avg Effort / Ticket" value={`${kpis.avgEffort.toFixed(1)}h`} subValue="weighted average" accentColor="var(--amber)" icon="⏱️" iconBg="rgba(240,165,0,0.1)" />
+        <KpiCard label="FTE from Tickets" value={kpis.totalFte.toFixed(2)} subValue="practice-wide" accentColor="var(--purple)" icon="👥" iconBg="var(--purple-dim)" />
+        <KpiCard label="Accounts with Data" value={kpis.accountsWithData} subValue={`of ${accounts.length} accounts`} accentColor="var(--green)" icon="🏢" iconBg="var(--green-dim)" />
       </div>
 
       {/* Ticket Grid */}

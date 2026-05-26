@@ -88,12 +88,21 @@ function ChartCard({ title, subtitle, children, style }) {
 function EstateTableRow({ account, resources, compute, containers, databases, storage, other, total }) {
   const [expanded, setExpanded] = useState(false)
 
-  const cloudBadgeColor = account.cloud_primary === 'AWS'
+  // Derive cloud from resource types in this account's data
+  const hasPlatform = (platform) => resources.some(r => r.cloud_layer === platform)
+  const displayPlatform = hasPlatform('Azure') && hasPlatform('AWS') ? 'Multi-Cloud'
+    : hasPlatform('Azure') ? 'Azure'
+    : hasPlatform('AWS') ? 'AWS'
+    : (account.cloud_primary || 'AWS')
+
+  const cloudBadgeColor = displayPlatform === 'AWS'
     ? '#f59e0b'
-    : account.cloud_primary === 'Azure'
+    : displayPlatform === 'Azure'
     ? '#38bdf8'
-    : account.cloud_primary === 'GCP'
+    : displayPlatform === 'GCP'
     ? '#4ade80'
+    : displayPlatform === 'Multi-Cloud'
+    ? '#a78bfa'
     : 'var(--txt-muted)'
 
   return (
@@ -133,7 +142,7 @@ function EstateTableRow({ account, resources, compute, containers, databases, st
             background: 'var(--surface3)',
             color: cloudBadgeColor,
           }}>
-            {account.cloud_primary || '—'}
+            {displayPlatform}
           </span>
         </td>
         <td style={{ textAlign: 'right', color: 'var(--txt)' }}>{compute.toLocaleString()}</td>
@@ -362,18 +371,33 @@ export default function CloudEstate() {
         <p>All cloud resources across managed accounts</p>
       </div>
 
-      {/* ── KPI mini-grid ─────────────────────────────────────────────── */}
-      <div className="kpi-mini-grid" style={{ marginBottom: '1.5rem' }}>
+      {/* ── Big KPI Bento Row ───────────────────────────────── */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '1rem', marginBottom: '1.5rem' }}>
         {[
-          { label: 'Compute VMs',   value: kpiCompute,    color: 'var(--teal)'   },
-          { label: 'Containers',    value: kpiContainers, color: 'var(--sky)'    },
-          { label: 'Databases',     value: kpiDatabases,  color: 'var(--purple)' },
-          { label: 'Storage',       value: kpiStorage,    color: 'var(--amber)'  },
-          { label: 'Total Assets',  value: kpiTotal,      color: 'var(--green)'  },
-        ].map(({ label, value, color }) => (
-          <div key={label} className="kpi-mini card">
-            <div className="kpi-mini-label" style={{ color: 'var(--txt-muted)' }}>{label}</div>
-            <div className="kpi-mini-value" style={{ color }}>{value.toLocaleString()}</div>
+          { label: 'Compute VMs',  value: kpiCompute,    icon: '💻', iconBg: '#fff0f3', color: '#ff4d6d' },
+          { label: 'Containers',   value: kpiContainers, icon: '📦', iconBg: '#fff4e6', color: '#f97316' },
+          { label: 'Databases',    value: kpiDatabases,  icon: '🗄️', iconBg: '#edf4ff', color: '#3b82f6' },
+          { label: 'Storage',      value: kpiStorage,    icon: '💾', iconBg: '#f3eeff', color: '#8b5cf6' },
+          { label: 'Total Assets', value: kpiTotal,      icon: '☁️', iconBg: '#edfbf5', color: '#10b981' },
+        ].map((k) => (
+          <div key={k.label} style={{
+            background: '#fff', border: '1px solid var(--border)',
+            borderRadius: 16, padding: '1.4rem 1.5rem',
+            boxShadow: '0 2px 12px rgba(0,0,0,0.07)',
+            display: 'flex', flexDirection: 'column', gap: '0.6rem',
+          }}>
+            <div style={{
+              width: 46, height: 46, borderRadius: 12,
+              background: k.iconBg,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: '1.3rem', marginBottom: '0.25rem',
+            }}>{k.icon}</div>
+            <div style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--txt)', lineHeight: 1, letterSpacing: '-0.02em' }}>
+              {k.value.toLocaleString()}
+            </div>
+            <div style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--txt-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              {k.label}
+            </div>
           </div>
         ))}
       </div>
