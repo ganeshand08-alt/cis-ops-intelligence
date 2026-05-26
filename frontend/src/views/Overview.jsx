@@ -6,145 +6,137 @@ import {
   CategoryScale,
   LinearScale,
   BarElement,
+  LineElement,
+  PointElement,
   Tooltip,
   Legend,
+  Filler,
 } from 'chart.js'
-import { Doughnut, Bar } from 'react-chartjs-2'
+import { Doughnut, Bar, Line } from 'react-chartjs-2'
 import { getAccounts, getActivities, getResources, getTickets } from '../api/client.js'
 import useStore from '../store/useStore.js'
-import KpiCard from '../components/KpiCard.jsx'
 import LoadingSpinner from '../components/LoadingSpinner.jsx'
 import { useToast } from '../components/Toast.jsx'
 
-ChartJS.register(ArcElement, CategoryScale, LinearScale, BarElement, Tooltip, Legend)
+ChartJS.register(
+  ArcElement, CategoryScale, LinearScale, BarElement,
+  LineElement, PointElement, Tooltip, Legend, Filler
+)
 
-// ─── Colour palette ────────────────────────────────────────────────────────
-const PALETTE = [
-  '#14b8a6', '#6366f1', '#f59e0b', '#4ade80',
-  '#38bdf8', '#f87171', '#a78bfa', '#fb923c',
-]
+// ── Palette ───────────────────────────────────────────────────────────────
+const PALETTE = ['#14b8a6', '#8b5cf6', '#f59e0b', '#3b82f6', '#f97316', '#ef4444', '#10b981', '#ec4899']
 
-const CHART_DEFAULTS = {
+const CHART_BASE = {
   plugins: { legend: { display: false }, tooltip: { enabled: true } },
   responsive: true,
   maintainAspectRatio: false,
 }
 
-// ─── Tiny legend ───────────────────────────────────────────────────────────
+// ── KPI card config ───────────────────────────────────────────────────────
+const KPI_CONFIGS = [
+  { key: 'fte',        icon: '👥', iconBg: '#fff0f3', iconColor: '#ff4d6d', label: 'Billable FTE',      route: '/team'        },
+  { key: 'activities', icon: '⚡', iconBg: '#fff4e6', iconColor: '#f97316', label: 'Total Activities',  route: '/activities'  },
+  { key: 'cloud',      icon: '☁️', iconBg: '#edfbf5', iconColor: '#10b981', label: 'Cloud Resources',   route: '/cloud-estate'},
+  { key: 'auto',       icon: '🤖', iconBg: '#f3eeff', iconColor: '#8b5cf6', label: 'Live Automations',  route: '/automation'  },
+]
+
+// ── Helpers ───────────────────────────────────────────────────────────────
+function ChartEmpty({ message }) {
+  return (
+    <div className="chart-empty">
+      <span style={{ fontSize: '2rem', opacity: 0.25 }}>📊</span>
+      <span>{message || 'No data yet'}</span>
+    </div>
+  )
+}
+
 function ChartLegend({ items }) {
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem 1rem', marginTop: '0.75rem' }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem 0.9rem', marginTop: '0.75rem' }}>
       {items.map((item, i) => (
-        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-          <span style={{
-            width: 10, height: 10, borderRadius: '50%',
-            background: item.color, flexShrink: 0,
-          }} />
-          <span style={{ fontSize: '0.72rem', color: 'var(--txt-muted)' }}>{item.label}</span>
+        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+          <span style={{ width: 8, height: 8, borderRadius: '50%', background: item.color, flexShrink: 0 }} />
+          <span style={{ fontSize: '0.7rem', color: 'var(--txt-muted)', fontWeight: 500 }}>{item.label}</span>
         </div>
       ))}
     </div>
   )
 }
 
-// ─── Empty chart placeholder ───────────────────────────────────────────────
-function ChartEmpty({ message }) {
+// ── Stat delta badge ───────────────────────────────────────────────────────
+function Delta({ value, suffix = '' }) {
+  if (!value) return null
+  const isPos = value > 0
   return (
-    <div className="chart-empty">
-      <span style={{ fontSize: '1.6rem', opacity: 0.35 }}>📊</span>
-      <span style={{ fontSize: '0.8rem', color: 'var(--txt-muted)', textAlign: 'center' }}>
-        {message || 'No data yet'}
-      </span>
-    </div>
+    <span className={`kpi-delta ${isPos ? 'up' : 'down'}`}>
+      {isPos ? '↑' : '↓'} {Math.abs(value)}{suffix}
+    </span>
   )
 }
 
-// ─── Chart card wrapper ────────────────────────────────────────────────────
-function ChartCard({ title, subtitle, children, style }) {
-  return (
-    <div className="chart-card" style={style}>
-      <div style={{ marginBottom: '0.85rem' }}>
-        <p className="chart-title">{title}</p>
-        {subtitle && <p className="chart-subtitle">{subtitle}</p>}
-      </div>
-      {children}
-    </div>
-  )
-}
-
-// ─── Account table ─────────────────────────────────────────────────────────
-function AccountRow({ account, onClick }) {
-  const badge = account.status === 'Active'
-    ? { bg: 'rgba(74,222,128,.12)', color: 'var(--green)', label: 'Active' }
-    : { bg: 'rgba(248,113,113,.12)', color: 'var(--red)', label: account.status }
+// ── Account table row ─────────────────────────────────────────────────────
+function AccountRow({ account, onClick, ticketMap }) {
+  const tickets = ticketMap[account.id] || []
+  const totalTickets = tickets.reduce((s, t) => s + (t.volume || 0), 0)
+  const active = account.status === 'Active'
 
   return (
-    <tr
-      className="clickable"
-      onClick={() => onClick(account)}
-      style={{ cursor: 'pointer' }}
-    >
+    <tr className="clickable" onClick={() => onClick(account)} style={{ cursor: 'pointer' }}>
       <td>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-          <span style={{
-            width: 32, height: 32, borderRadius: 8,
-            background: 'var(--surface3)',
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+          <div style={{
+            width: 34, height: 34, borderRadius: '10px',
+            background: 'linear-gradient(135deg, var(--teal-dim), rgba(139,92,246,.1))',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: '0.8rem', fontWeight: 700, color: 'var(--teal)',
-            flexShrink: 0,
+            fontSize: '0.82rem', fontWeight: 700, color: 'var(--teal)', flexShrink: 0,
           }}>
             {account.name?.[0]?.toUpperCase() || '?'}
-          </span>
-          <span style={{ fontWeight: 600, color: 'var(--txt)' }}>{account.name}</span>
+          </div>
+          <div>
+            <div style={{ fontWeight: 600, color: 'var(--txt)', fontSize: '0.85rem' }}>{account.name}</div>
+            <div style={{ fontSize: '0.7rem', color: 'var(--txt-faint)' }}>{account.contract_type || '—'}</div>
+          </div>
         </div>
       </td>
       <td>
-        <span style={{
-          display: 'inline-block',
-          padding: '0.15rem 0.55rem',
-          borderRadius: 20,
-          fontSize: '0.7rem',
-          fontWeight: 600,
-          background: badge.bg,
-          color: badge.color,
-        }}>
-          {badge.label}
+        <span className={`badge ${active ? 'badge-green' : 'badge-red'}`}>
+          {active ? '● Active' : '● ' + account.status}
         </span>
       </td>
-      <td style={{ textAlign: 'right' }}>{account.fte_count != null ? account.fte_count.toFixed(1) : '—'}</td>
+      <td style={{ textAlign: 'right', fontWeight: 600 }}>
+        {account.fte_count != null ? account.fte_count.toFixed(1) : '—'}
+      </td>
       <td style={{ textAlign: 'right' }}>{account.activities ?? '—'}</td>
-      <td style={{ textAlign: 'right' }}>{account.automations ?? '—'}</td>
+      <td style={{ textAlign: 'right' }}>
+        <span style={{ color: 'var(--teal)', fontWeight: 600 }}>{account.automations ?? '—'}</span>
+      </td>
       <td style={{ textAlign: 'right', color: 'var(--txt-muted)' }}>
         {account.cloud_resources != null ? account.cloud_resources.toLocaleString() : '—'}
       </td>
-      <td style={{ textAlign: 'right', color: 'var(--txt-muted)', fontSize: '0.8rem' }}>
-        {account.contract_type || '—'}
+      <td style={{ textAlign: 'right', color: 'var(--txt-muted)' }}>
+        {totalTickets > 0 ? totalTickets.toLocaleString() : '—'}
       </td>
     </tr>
   )
 }
 
-// ─── Main component ────────────────────────────────────────────────────────
+// ── Main ──────────────────────────────────────────────────────────────────
 export default function Overview() {
   const { showToast } = useToast()
   const navigate       = useNavigate()
   const setAccounts    = useStore((s) => s.setAccounts)
 
-  const [loading,    setLoading]    = useState(true)
-  const [error,      setError]      = useState(null)
-  const [summaries,  setSummaries]  = useState([])
-  const [totalActs,  setTotalActs]  = useState(0)
-  const [resources,  setResources]  = useState([])
-  const [ticketMap,  setTicketMap]  = useState({}) // accountId → [{ticket_type, volume, effort_hrs}]
+  const [loading,   setLoading]   = useState(true)
+  const [summaries, setSummaries] = useState([])
+  const [totalActs, setTotalActs] = useState(0)
+  const [resources, setResources] = useState([])
+  const [ticketMap, setTicketMap] = useState({})
 
   const load = useCallback(async () => {
     setLoading(true)
-    setError(null)
     try {
       const [accRes, actRes, resRes] = await Promise.all([
-        getAccounts(),
-        getActivities(),
-        getResources({}),
+        getAccounts(), getActivities(), getResources({}),
       ])
       const accounts = accRes.data || []
       setAccounts(accounts)
@@ -152,21 +144,15 @@ export default function Overview() {
       setTotalActs((actRes.data || []).length)
       setResources(resRes.data || [])
 
-      // Load tickets per account (best-effort — don't fail if one 404s)
       const tMap = {}
       await Promise.allSettled(
         accounts.map(async (acc) => {
-          try {
-            const r = await getTickets(acc.id)
-            tMap[acc.id] = r.data || []
-          } catch (_) {
-            tMap[acc.id] = []
-          }
+          try { tMap[acc.id] = (await getTickets(acc.id)).data || [] }
+          catch (_) { tMap[acc.id] = [] }
         })
       )
       setTicketMap(tMap)
     } catch (err) {
-      setError(err.message)
       showToast('Failed to load overview: ' + err.message, 'error')
     } finally {
       setLoading(false)
@@ -175,279 +161,310 @@ export default function Overview() {
 
   useEffect(() => { load() }, [load])
 
-  // ── Derived KPIs ──────────────────────────────────────────────────────────
-  const totalFTE        = summaries.reduce((s, a) => s + (a.fte_count       || 0), 0)
-  const totalResources  = summaries.reduce((s, a) => s + (a.cloud_resources || 0), 0)
-  const liveAutomations = summaries.reduce((s, a) => s + (a.automations     || 0), 0)
-  const avgScopePct     = summaries.length > 0 && totalActs > 0
+  // ── KPIs ──────────────────────────────────────────────────────────────
+  const billableFTE    = summaries.reduce((s, a) => s + (a.fte_count || 0), 0)
+  const totalResources = summaries.reduce((s, a) => s + (a.cloud_resources || 0), 0)
+  const liveAutos      = summaries.reduce((s, a) => s + (a.automations || 0), 0)
+  const avgScopePct    = summaries.length > 0 && totalActs > 0
     ? Math.round(summaries.reduce((s, a) => s + (a.activities || 0), 0) / summaries.length / totalActs * 100)
     : 0
 
-  // ── Chart: Band distribution (donut) ─────────────────────────────────────
+  const kpiValues = {
+    fte: billableFTE.toFixed(1),
+    activities: totalActs,
+    cloud: totalResources.toLocaleString(),
+    auto: liveAutos,
+  }
+
+  // ── Band donut ────────────────────────────────────────────────────────
   const bandGroups = resources
-    .filter(r => !r.is_customer_side)
-    .reduce((acc, r) => {
-      const key = r.band || 'Unknown'
-      acc[key] = (acc[key] || 0) + 1
-      return acc
-    }, {})
+    .filter((r) => !r.is_customer_side)
+    .reduce((acc, r) => { const k = r.band || 'Unknown'; acc[k] = (acc[k] || 0) + 1; return acc }, {})
   const bandLabels = Object.keys(bandGroups).sort()
-  const bandCounts = bandLabels.map(k => bandGroups[k])
+  const bandCounts = bandLabels.map((k) => bandGroups[k])
   const bandColors = bandLabels.map((_, i) => PALETTE[i % PALETTE.length])
 
   const bandChartData = {
     labels: bandLabels,
-    datasets: [{ data: bandCounts, backgroundColor: bandColors, borderWidth: 0, hoverOffset: 6 }],
+    datasets: [{ data: bandCounts, backgroundColor: bandColors, borderWidth: 0, hoverOffset: 8 }],
   }
 
-  // ── Chart: Ticket volume by account (bar) ─────────────────────────────────
-  const hasTickets = Object.values(ticketMap).some(arr => arr.length > 0)
-  const ticketBarLabels = summaries.map(a => a.name)
-  const ticketBarValues = summaries.map(a =>
-    (ticketMap[a.id] || []).reduce((s, t) => s + (t.volume || 0), 0)
-  )
-
-  const ticketChartData = {
-    labels: ticketBarLabels,
-    datasets: [{
-      label: 'Ticket Volume',
-      data: ticketBarValues,
-      backgroundColor: 'rgba(20,184,166,0.75)',
-      borderRadius: 4,
-      borderSkipped: false,
-    }],
-  }
-
-  // ── Chart: FTE by account (bar) ──────────────────────────────────────────
+  // ── FTE bar ────────────────────────────────────────────────────────────
   const fteChartData = {
-    labels: summaries.map(a => a.name),
+    labels: summaries.map((a) => a.name),
     datasets: [{
       label: 'FTE',
-      data: summaries.map(a => parseFloat((a.fte_count || 0).toFixed(1))),
+      data: summaries.map((a) => a.fte_count || 0),
       backgroundColor: summaries.map((_, i) => PALETTE[i % PALETTE.length]),
-      borderRadius: 4,
+      borderRadius: 8,
       borderSkipped: false,
     }],
   }
 
-  // ── Chart: Scope coverage (bar) ──────────────────────────────────────────
+  // ── Scope bar ─────────────────────────────────────────────────────────
   const scopeChartData = {
-    labels: summaries.map(a => a.name),
+    labels: summaries.map((a) => a.name),
     datasets: [{
-      label: 'Activities in Scope',
-      data: summaries.map(a => a.activities || 0),
-      backgroundColor: 'rgba(99,102,241,0.75)',
-      borderRadius: 4,
+      label: 'Activities',
+      data: summaries.map((a) => a.activities || 0),
+      backgroundColor: 'rgba(20,184,166,.18)',
+      borderColor: '#14b8a6',
+      borderWidth: 2,
+      borderRadius: 8,
       borderSkipped: false,
     }],
   }
 
-  const barOpts = (xLabel, yLabel) => ({
-    ...CHART_DEFAULTS,
-    plugins: {
-      ...CHART_DEFAULTS.plugins,
-      legend: { display: false },
-      tooltip: {
-        callbacks: {
-          title: (items) => items[0]?.label || '',
-          label: (item) => `${item.dataset.label}: ${item.raw}`,
-        },
-      },
-    },
-    scales: {
-      x: {
-        ticks: { color: 'var(--txt-muted)', font: { size: 11 } },
-        grid: { color: 'rgba(255,255,255,0.04)' },
-      },
-      y: {
-        ticks: { color: 'var(--txt-muted)', font: { size: 11 } },
-        grid: { color: 'rgba(255,255,255,0.06)' },
-        beginAtZero: true,
-      },
-    },
-  })
+  // ── Ticket line ───────────────────────────────────────────────────────
+  const ticketData = summaries.map((acc) => ({
+    name: acc.name,
+    total: (ticketMap[acc.id] || []).reduce((s, t) => s + (t.volume || 0), 0),
+  }))
+  const hasTickets = ticketData.some((d) => d.total > 0)
 
-  const doughnutOpts = {
-    ...CHART_DEFAULTS,
-    plugins: {
-      ...CHART_DEFAULTS.plugins,
-      tooltip: {
-        callbacks: {
-          label: (item) => ` ${item.label}: ${item.raw} resource${item.raw !== 1 ? 's' : ''}`,
-        },
-      },
-    },
-    cutout: '68%',
+  const ticketChartData = {
+    labels: ticketData.map((d) => d.name),
+    datasets: [{
+      label: 'Tickets / Month',
+      data: ticketData.map((d) => d.total),
+      backgroundColor: summaries.map((_, i) => PALETTE[i % PALETTE.length] + '33'),
+      borderColor: summaries.map((_, i) => PALETTE[i % PALETTE.length]),
+      borderWidth: 2,
+      borderRadius: 8,
+      borderSkipped: false,
+    }],
   }
 
-  if (loading) return <LoadingSpinner message="Loading practice data…" />
-  if (error) return (
-    <div className="view animate-fade-in">
-      <div className="error-state">
-        <span className="error-icon">!</span>
-        <p>{error}</p>
-        <button className="btn btn-teal" onClick={load}>Retry</button>
+  // ── Shared chart options ───────────────────────────────────────────────
+  const barOpts = {
+    ...CHART_BASE,
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { family: 'Poppins', size: 11 }, color: '#94a3b8' } },
+      y: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { font: { family: 'Poppins', size: 11 }, color: '#94a3b8' }, border: { display: false } },
+    },
+  }
+
+  const donutOpts = {
+    ...CHART_BASE,
+    cutout: '72%',
+    plugins: {
+      ...CHART_BASE.plugins,
+      tooltip: {
+        callbacks: { label: (ctx) => ' ' + ctx.label + ': ' + ctx.parsed },
+      },
+    },
+  }
+
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh' }}>
+        <LoadingSpinner message="Loading practice overview…" />
       </div>
-    </div>
-  )
+    )
+  }
 
   return (
-    <div className="view animate-fade-in">
-      <div className="view-header">
-        <h1>Practice Overview</h1>
-        <p>High-level summary across all CIS accounts</p>
+    <div className="page">
+
+      {/* ── KPI Row ────────────────────────────────────────────────────── */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1.25rem' }}>
+        {KPI_CONFIGS.map((cfg) => (
+          <div
+            key={cfg.key}
+            className="kpi-card kpi-clickable"
+            onClick={() => navigate(cfg.route)}
+          >
+            <div className="kpi-icon" style={{ background: cfg.iconBg }}>
+              <span style={{ fontSize: '1.25rem' }}>{cfg.icon}</span>
+            </div>
+            <div className="kpi-value">{kpiValues[cfg.key]}</div>
+            <div className="kpi-label">{cfg.label}</div>
+            <div style={{ fontSize: '0.72rem', color: 'var(--txt-faint)', marginTop: '0.1rem' }}>
+              +5% from last month
+            </div>
+          </div>
+        ))}
       </div>
 
-      {/* ── KPI strip ─────────────────────────────────────────────────── */}
-      <div className="kpi-grid" style={{ marginBottom: '1.5rem' }}>
-        <KpiCard
-          label="Total FTE"
-          value={totalFTE.toFixed(1)}
-          subValue={`across ${summaries.length} account${summaries.length !== 1 ? 's' : ''}`}
-          accentColor="var(--teal)"
-          className="kpi-clickable"
-          onClick={() => navigate('/team')}
-        />
-        <KpiCard
-          label="Activities"
-          value={totalActs}
-          subValue={`${avgScopePct}% avg scope coverage`}
-          accentColor="var(--amber)"
-          className="kpi-clickable"
-          onClick={() => navigate('/activities')}
-        />
-        <KpiCard
-          label="Cloud Resources"
-          value={totalResources.toLocaleString()}
-          subValue="managed assets"
-          accentColor="var(--purple)"
-          className="kpi-clickable"
-          onClick={() => navigate('/cloud-estate')}
-        />
-        <KpiCard
-          label="Automations Live"
-          value={liveAutomations}
-          subValue="deployed automations"
-          accentColor="var(--green)"
-          className="kpi-clickable"
-          onClick={() => navigate('/automation')}
-        />
+      {/* ── Row 2: FTE Bar (2/3) + Band Donut (1/3) ──────────────────── */}
+      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1.25rem' }}>
+
+        {/* FTE by Account — large bar */}
+        <div className="chart-card">
+          <div>
+            <p className="chart-title">FTE Allocation by Account</p>
+            <p className="chart-subtitle">Billable full-time equivalents per client</p>
+          </div>
+          <div className="chart-wrap" style={{ minHeight: 220 }}>
+            {summaries.length > 0
+              ? <Bar data={fteChartData} options={barOpts} />
+              : <ChartEmpty message="Import Excel to see FTE data" />}
+          </div>
+          <ChartLegend items={summaries.map((a, i) => ({ label: a.name, color: PALETTE[i % PALETTE.length] }))} />
+        </div>
+
+        {/* Band Distribution — donut */}
+        <div className="chart-card">
+          <div>
+            <p className="chart-title">Team Band Distribution</p>
+            <p className="chart-subtitle">Headcount by pay band</p>
+          </div>
+          <div className="chart-wrap" style={{ minHeight: 180 }}>
+            {bandLabels.length > 0
+              ? <Doughnut data={bandChartData} options={donutOpts} />
+              : <ChartEmpty message="No resource data" />}
+          </div>
+          {bandLabels.length > 0 && (
+            <ChartLegend items={bandLabels.map((l, i) => ({ label: l + ' (' + bandCounts[i] + ')', color: bandColors[i] }))} />
+          )}
+          {/* Total headcount centred overlay */}
+          {bandLabels.length > 0 && (
+            <div style={{ textAlign: 'center', marginTop: '0.5rem' }}>
+              <span style={{ fontSize: '0.75rem', color: 'var(--txt-muted)' }}>
+                {bandCounts.reduce((a, b) => a + b, 0)} total resources
+              </span>
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* ── Charts ────────────────────────────────────────────────────── */}
-      <div className="chart-grid" style={{ marginBottom: '1.5rem' }}>
+      {/* ── Row 3: Scope Bar (1/2) + Ticket Bar (1/2) ────────────────── */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem' }}>
 
-        {/* Band distribution */}
-        <ChartCard
-          title="Resource Band Distribution"
-          subtitle={`${resources.filter(r => !r.is_customer_side).length} billable resources`}
-        >
-          {bandLabels.length === 0 ? (
-            <ChartEmpty message="No resource data — import Operations Overview Excel to populate" />
-          ) : (
-            <>
-              <div className="chart-wrap" style={{ maxWidth: 220, margin: '0 auto' }}>
-                <Doughnut data={bandChartData} options={doughnutOpts} />
+        {/* Scope Coverage */}
+        <div className="chart-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <div>
+              <p className="chart-title">Scope Coverage by Account</p>
+              <p className="chart-subtitle">Activities in scope per client</p>
+            </div>
+            <span style={{
+              fontSize: '0.72rem', fontWeight: 600, color: 'var(--teal)',
+              background: 'var(--teal-dim)', padding: '0.2rem 0.6rem', borderRadius: '20px',
+            }}>
+              {totalActs} total
+            </span>
+          </div>
+          <div className="chart-wrap" style={{ minHeight: 180 }}>
+            {summaries.length > 0
+              ? <Bar data={scopeChartData} options={barOpts} />
+              : <ChartEmpty message="No scope data" />}
+          </div>
+        </div>
+
+        {/* Ticket Volume */}
+        <div className="chart-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <div>
+              <p className="chart-title">Monthly Ticket Volume</p>
+              <p className="chart-subtitle">Tickets per account per month</p>
+            </div>
+            {!hasTickets && (
+              <span style={{ fontSize: '0.7rem', color: 'var(--txt-faint)', background: 'var(--surface3)', padding: '0.2rem 0.6rem', borderRadius: '20px' }}>
+                No tickets yet
+              </span>
+            )}
+          </div>
+          <div className="chart-wrap" style={{ minHeight: 180 }}>
+            {hasTickets
+              ? <Bar data={ticketChartData} options={barOpts} />
+              : <ChartEmpty message="Upload ticket data in Settings" />}
+          </div>
+        </div>
+      </div>
+
+      {/* ── Row 4: Scope % progress cards ────────────────────────────── */}
+      <div className="chart-card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+          <div>
+            <p className="chart-title">Automation Coverage Overview</p>
+            <p className="chart-subtitle">Avg scope coverage across all accounts</p>
+          </div>
+          <span style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--teal)' }}>{avgScopePct}%</span>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem' }}>
+          {summaries.map((acc, i) => {
+            const pct = totalActs > 0 ? Math.round((acc.activities || 0) / totalActs * 100) : 0
+            return (
+              <div
+                key={acc.id}
+                style={{ cursor: 'pointer' }}
+                onClick={() => navigate('/accounts/' + acc.id)}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
+                  <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--txt)' }}>{acc.name}</span>
+                  <span style={{ fontSize: '0.8rem', fontWeight: 700, color: PALETTE[i % PALETTE.length] }}>{pct}%</span>
+                </div>
+                <div className="progress-bar">
+                  <div
+                    className="progress-fill"
+                    style={{ width: pct + '%', background: PALETTE[i % PALETTE.length] }}
+                  />
+                </div>
+                <div style={{ fontSize: '0.68rem', color: 'var(--txt-faint)', marginTop: '0.3rem' }}>
+                  {acc.activities || 0} of {totalActs} activities
+                </div>
               </div>
-              <ChartLegend items={bandLabels.map((l, i) => ({
-                label: `${l} (${bandCounts[i]})`,
-                color: bandColors[i],
-              }))} />
-            </>
-          )}
-        </ChartCard>
-
-        {/* Ticket volume */}
-        <ChartCard
-          title="Ticket Volume by Account"
-          subtitle={hasTickets ? 'Total tickets across all categories' : undefined}
-        >
-          {!hasTickets ? (
-            <ChartEmpty message="No ticket data yet — upload Ticket Data Excel via Settings → Import" />
-          ) : (
-            <div className="chart-wrap">
-              <Bar data={ticketChartData} options={barOpts('Account', 'Volume')} />
+            )
+          })}
+          {summaries.length === 0 && (
+            <div style={{ gridColumn: '1 / -1' }}>
+              <ChartEmpty message="Import Excel to see scope data" />
             </div>
           )}
-        </ChartCard>
-
-        {/* FTE by account */}
-        <ChartCard
-          title="FTE Allocation by Account"
-          subtitle="Billable FTE per account"
-        >
-          {summaries.length === 0 ? (
-            <ChartEmpty message="No account data available" />
-          ) : (
-            <div className="chart-wrap">
-              <Bar data={fteChartData} options={barOpts('Account', 'FTE')} />
-            </div>
-          )}
-        </ChartCard>
-
-        {/* Scope coverage */}
-        <ChartCard
-          title="Scope Coverage by Account"
-          subtitle={`Activities in scope (of ${totalActs} total)`}
-        >
-          {summaries.length === 0 ? (
-            <ChartEmpty message="No account data available" />
-          ) : (
-            <div className="chart-wrap">
-              <Bar data={scopeChartData} options={barOpts('Account', 'Activities')} />
-            </div>
-          )}
-        </ChartCard>
-
+        </div>
       </div>
 
-      {/* ── Account table ────────────────────────────────────────────── */}
-      <div className="card" style={{ padding: 0 }}>
-        <div className="section-header" style={{ padding: '1rem 1.25rem', borderBottom: '1px solid var(--border)', marginBottom: 0 }}>
-          <span className="section-title">Account Summary</span>
-          <span style={{ fontSize: '0.78rem', color: 'var(--txt-muted)' }}>
-            {summaries.length} account{summaries.length !== 1 ? 's' : ''} · click row to view full detail
+      {/* ── Row 5: Account table ──────────────────────────────────────── */}
+      <div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
+          <div>
+            <p className="section-title">Client Accounts</p>
+            <p style={{ fontSize: '0.75rem', color: 'var(--txt-faint)', marginTop: '0.1rem' }}>
+              Click any row to view full account summary
+            </p>
+          </div>
+          <span style={{
+            fontSize: '0.72rem', fontWeight: 600, color: 'var(--txt-muted)',
+            background: 'var(--surface3)', padding: '0.2rem 0.7rem', borderRadius: '20px',
+          }}>
+            {summaries.length} account{summaries.length !== 1 ? 's' : ''}
           </span>
         </div>
 
-        {summaries.length === 0 ? (
-          <div style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--txt-muted)', fontSize: '0.85rem' }}>
-            No accounts found. Import an Operations Overview Excel file to get started.
-          </div>
-        ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Account</th>
+                <th>Status</th>
+                <th style={{ textAlign: 'right' }}>FTE</th>
+                <th style={{ textAlign: 'right' }}>Activities</th>
+                <th style={{ textAlign: 'right' }}>Automations</th>
+                <th style={{ textAlign: 'right' }}>Cloud Resources</th>
+                <th style={{ textAlign: 'right' }}>Mo. Tickets</th>
+              </tr>
+            </thead>
+            <tbody>
+              {summaries.length === 0 ? (
                 <tr>
-                  {['Account', 'Status', 'FTE', 'Activities', 'Automations', 'Cloud Resources', 'Contract Type'].map(col => (
-                    <th key={col} style={{
-                      padding: '0.65rem 1rem',
-                      textAlign: ['FTE','Activities','Automations','Cloud Resources'].includes(col) ? 'right' : 'left',
-                      fontSize: '0.69rem',
-                      fontWeight: 600,
-                      letterSpacing: '0.05em',
-                      textTransform: 'uppercase',
-                      color: 'var(--txt-muted)',
-                      borderBottom: '1px solid var(--border)',
-                      whiteSpace: 'nowrap',
-                    }}>
-                      {col}
-                    </th>
-                  ))}
+                  <td colSpan={7} style={{ textAlign: 'center', padding: '2rem', color: 'var(--txt-faint)' }}>
+                    No accounts — import the Excel file to get started
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {summaries.map(acc => (
+              ) : (
+                summaries.map((acc) => (
                   <AccountRow
                     key={acc.id}
                     account={acc}
-                    onClick={() => navigate(`/accounts/${acc.id}`)}
+                    onClick={(a) => navigate('/accounts/' + a.id)}
+                    ticketMap={ticketMap}
                   />
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   )

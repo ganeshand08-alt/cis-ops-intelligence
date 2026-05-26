@@ -130,7 +130,7 @@ function EstateTableRow({ account, resources, compute, containers, databases, st
             borderRadius: 20,
             fontSize: '0.7rem',
             fontWeight: 600,
-            background: 'rgba(255,255,255,0.06)',
+            background: 'var(--surface3)',
             color: cloudBadgeColor,
           }}>
             {account.cloud_primary || '—'}
@@ -280,12 +280,12 @@ export default function CloudEstate() {
       x: {
         stacked: true,
         ticks: { color: 'var(--txt-muted)', font: { size: 11 } },
-        grid: { color: 'rgba(255,255,255,0.04)' },
+        grid: { color: 'rgba(0,0,0,0.05)' },
       },
       y: {
         stacked: true,
         ticks: { color: 'var(--txt-muted)', font: { size: 11 } },
-        grid: { color: 'rgba(255,255,255,0.04)' },
+        grid: { color: 'rgba(0,0,0,0.05)' },
       },
     },
     plugins: {

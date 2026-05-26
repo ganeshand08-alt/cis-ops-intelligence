@@ -381,7 +381,7 @@ export default function TicketIntelligence() {
               indexAxis: 'y',
               plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => ` ${ctx.raw} tickets/mo` } } },
               scales: {
-                x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#8b949e', font: { size: 10 } } },
+                x: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#8b949e', font: { size: 10 } } },
                 y: { grid: { display: false }, ticks: { color: '#8b949e', font: { size: 10 } } }
               }
             }

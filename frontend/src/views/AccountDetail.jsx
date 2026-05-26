@@ -170,11 +170,11 @@ export default function AccountDetail() {
     scales: {
       x: {
         ticks: { color: 'var(--txt-muted)', font: { size: 10 }, maxRotation: 45 },
-        grid: { color: 'rgba(255,255,255,0.04)' },
+        grid: { color: 'rgba(0,0,0,0.05)' },
       },
       y: {
         ticks: { color: 'var(--txt-muted)', font: { size: 11 } },
-        grid: { color: 'rgba(255,255,255,0.06)' },
+        grid: { color: 'rgba(0,0,0,0.05)' },
         beginAtZero: true,
       },
     },

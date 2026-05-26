@@ -521,7 +521,7 @@ export default function ContractEstimator() {
                           tooltip: { callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${Math.abs(ctx.raw).toFixed(2)} FTE` } }
                         },
                         scales: {
-                          x: { stacked: true, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#71717a', callback: (v) => Math.abs(v).toFixed(1) } },
+                          x: { stacked: true, grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#71717a', callback: (v) => Math.abs(v).toFixed(1) } },
                           y: { stacked: true, grid: { display: false }, ticks: { color: '#71717a' } }
                         }
                       }}

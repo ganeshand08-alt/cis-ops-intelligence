@@ -1,6 +1,81 @@
 # CIS Ops Intelligence — Session Resume State
-**Last updated:** 2026-05-25 — Session 5: Cloud Estate view, Automation account tagging  
-**Status:** ✅ Build passing (122 modules). Commit ready to push.
+**Last updated:** 2026-05-26 — Session 6: Full light theme UI overhaul  
+**Status:** ✅ All 13 JSX files syntax-clean. Ready to commit & push from local terminal.
+
+---
+
+## SESSION 6 CHANGES (2026-05-26)
+
+### UI/UX Overhaul — Light Theme + Poppins + Bento Grid
+
+#### Font
+- Replaced Syne / Inter / DM Mono with **Poppins** (400/500/600/700/800) across entire app
+- `frontend/index.html` — updated Google Fonts link
+- All `--font-display`, `--font-body`, `--font-mono` CSS vars now resolve to Poppins / monospace
+
+#### Design System (`frontend/src/index.css`)
+- Complete rewrite: white/light theme replacing dark slate
+- `--bg: #f4f6fb`, `--surface: #ffffff`, soft shadows (`0 2px 8px rgba(0,0,0,0.06)`)
+- New pastel KPI icon backgrounds (pink, peach, mint, lavender)
+- Bento grid utility classes: `.bento-2col`, `.bento-3col`, `.bento-4col`, `.bento-span-2`
+- Light-theme borders, badges, buttons, toasts, modals, tabs all updated
+- `color-scheme: light` set on html element
+
+#### Sidebar (`frontend/src/components/Sidebar.jsx`)
+- White background with subtle right shadow
+- Teal gradient active nav pill (`linear-gradient(135deg, #14b8a6, #0e9488)`)
+- "Main Menu" section label, teal brand mark logo
+- Quick Import card with teal-tinted background
+
+#### Topbar (`frontend/src/components/Topbar.jsx`)
+- White header with soft bottom shadow
+- Page title + subtitle per route (dynamic for account detail pages)
+- Centered search bar with rounded pill styling
+- Right side: edit controls, date chip, gradient user avatar (G)
+
+#### Overview (`frontend/src/views/Overview.jsx`)
+- Full asymmetric **bento grid** layout:
+  - Row 1: 4 pastel KPI cards (FTE=pink, Activities=peach, Cloud=mint, Automations=lavender)
+  - Row 2: 2/3 FTE bar chart + 1/3 Band donut
+  - Row 3: 1/2 Scope coverage bar + 1/2 Ticket volume bar
+  - Row 4: Scope % progress cards per account (clickable → account detail)
+  - Row 5: Accounts table with avatar initials, status badges, contract type sub-label
+- All chart fonts set to Poppins
+- Added `LineElement`, `PointElement`, `Filler` to ChartJS registration
+
+#### Dark-theme remnants fixed across all views
+- Chart grid lines: `rgba(255,255,255,0.04–0.06)` → `rgba(0,0,0,0.05)`
+- Settings inline spinners: white border → `var(--border-med)` / teal top
+- CloudEstate inset bg: `rgba(255,255,255,0.06)` → `var(--surface3)`
+- Settings table bg: `rgba(255,255,255,0.03)` → `var(--surface2)`
+- Chart tick font families → Poppins in AccountDetail, CloudEstate
+
+#### Files changed (12)
+```
+frontend/index.html
+frontend/src/index.css
+frontend/src/components/KpiCard.jsx
+frontend/src/components/Layout.jsx
+frontend/src/components/Sidebar.jsx
+frontend/src/components/Topbar.jsx
+frontend/src/views/Overview.jsx
+frontend/src/views/AccountDetail.jsx
+frontend/src/views/CloudEstate.jsx
+frontend/src/views/ContractEstimator.jsx
+frontend/src/views/Settings.jsx
+frontend/src/views/TicketIntelligence.jsx
+```
+
+### TO DEPLOY — run from your local terminal:
+```bash
+cd "CIS Ops Intelligence"
+git add -A
+git commit -m "feat(ui): full light theme overhaul — Poppins, white bg, bento grid"
+git push origin main
+```
+Then: GitHub Actions → Deploy to Cloud Run (~3-5 min)
+
+---
 
 ---
 

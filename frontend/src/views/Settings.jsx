@@ -414,7 +414,7 @@ export default function Settings() {
               onClick={handleTune} disabled={tuning}>
               {tuning ? (
                 <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <span style={{ display: 'inline-block', width: '14px', height: '14px', border: '2px solid rgba(255,255,255,0.3)', borderTop: '2px solid #fff', borderRadius: '50%', animation: 'spin 0.75s linear infinite' }} />
+                  <span style={{ display: 'inline-block', width: '14px', height: '14px', border: '2px solid var(--border-med)', borderTop: '2px solid var(--teal)', borderRadius: '50%', animation: 'spin 0.75s linear infinite' }} />
                   Running Ridge regression + LOOCV…
                 </span>
               ) : 'Run Coefficient Tuning'}
@@ -716,7 +716,7 @@ export default function Settings() {
                         background: item.status === 'done' ? 'rgba(19,168,158,0.08)'
                           : item.status === 'error' ? 'rgba(239,68,68,0.08)'
                           : item.status === 'uploading' ? 'rgba(245,158,11,0.08)'
-                          : 'rgba(255,255,255,0.03)',
+                          : 'var(--surface2)',
                         border: '1px solid',
                         borderColor: item.status === 'done' ? 'rgba(19,168,158,0.25)'
                           : item.status === 'error' ? 'rgba(239,68,68,0.25)'
@@ -894,7 +894,7 @@ export default function Settings() {
                 >
                   {exporting ? (
                     <>
-                      <span style={{ display: 'inline-block', width: '14px', height: '14px', border: '2px solid rgba(255,255,255,0.3)', borderTop: '2px solid #fff', borderRadius: '50%', animation: 'spin 0.75s linear infinite' }} />
+                      <span style={{ display: 'inline-block', width: '14px', height: '14px', border: '2px solid var(--border-med)', borderTop: '2px solid var(--teal)', borderRadius: '50%', animation: 'spin 0.75s linear infinite' }} />
                       Generating…
                     </>
                   ) : (
