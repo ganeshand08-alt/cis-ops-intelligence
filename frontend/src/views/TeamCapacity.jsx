@@ -104,9 +104,16 @@ export default function TeamCapacity() {
 
   return (
     <div className="view animate-fade-in">
-      <div className="view-header">
-        <h1>Team & Capacity</h1>
-        <p>Resource allocation and FTE breakdown across accounts</p>
+      <div className="hero-glass p-6 mb-2">
+        <div className="orb-coral absolute w-72 h-72 -top-20 -right-12 opacity-50" />
+        <div className="orb-amber absolute w-52 h-52 -bottom-16 left-8 opacity-40" />
+        <div className="relative z-10 flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl glass-coral flex items-center justify-center text-2xl">👥</div>
+          <div>
+            <h1 className="gradient-text text-3xl font-bold leading-tight">Team &amp; Capacity</h1>
+            <p style={{ color: 'var(--txt-muted)' }} className="text-sm mt-1">Resource allocation and FTE breakdown across accounts</p>
+          </div>
+        </div>
       </div>
 
       {loading ? (
@@ -149,7 +156,7 @@ export default function TeamCapacity() {
               <div style={{ fontSize: '0.7rem', color: 'var(--txt-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.25rem' }}>
                 Total FTE
               </div>
-              <div style={{ fontSize: '1.6rem', fontFamily: 'var(--font-display)', fontWeight: 800, color: 'var(--teal)' }}>
+              <div style={{ fontSize: '1.6rem', fontFamily: 'var(--font-display)', fontWeight: 800, color: 'var(--coral)' }}>
                 {totalFTE.toFixed(1)}
               </div>
             </div>
@@ -202,8 +209,8 @@ export default function TeamCapacity() {
                             <span style={{
                               fontSize: '0.72rem',
                               fontWeight: 600,
-                              color: r.track === 'Technical' ? 'var(--teal)' : r.track === 'Management' ? 'var(--amber)' : 'var(--purple)',
-                              background: r.track === 'Technical' ? 'var(--teal-dim)' : r.track === 'Management' ? 'var(--amber-dim)' : 'rgba(124,58,237,.12)',
+                              color: r.track === 'Technical' ? 'var(--coral)' : r.track === 'Management' ? 'var(--amber)' : 'var(--sienna-light)',
+                              background: r.track === 'Technical' ? 'var(--coral-dim)' : r.track === 'Management' ? 'var(--amber-dim)' : 'var(--sienna-dim)',
                               padding: '0.15rem 0.5rem',
                               borderRadius: '20px'
                             }}>

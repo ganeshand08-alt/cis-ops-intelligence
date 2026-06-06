@@ -33,10 +33,10 @@ const TYPE_BADGE = {
 }
 
 const TYPE_BORDER = {
-  AI:         'var(--purple)',
-  Infracode:  'var(--teal)',
+  AI:         'var(--sienna)',
+  Infracode:  'var(--coral)',
   ClientMade: 'var(--green)',
-  'Team Built': '#f97316'
+  'Team Built': 'var(--amber)'
 }
 
 const EMPTY_FORM = {
@@ -274,11 +274,16 @@ export default function AutomationCatalogue() {
 
   return (
     <div className="view animate-fade-in">
-      <div className="view-header">
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
-          <div>
-            <h1>Automation Catalogue</h1>
-            <p>Track and manage all CIS automations across accounts</p>
+      <div className="hero-glass p-6 mb-2">
+        <div className="orb-coral absolute w-72 h-72 -top-20 -right-12 opacity-50" />
+        <div className="orb-amber absolute w-52 h-52 -bottom-16 left-8 opacity-40" />
+        <div className="relative z-10 flex items-center justify-between flex-wrap gap-4">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-xl glass-coral flex items-center justify-center text-2xl">🤖</div>
+            <div>
+              <h1 className="gradient-text text-3xl font-bold leading-tight">Automation Catalogue</h1>
+              <p style={{ color: 'var(--txt-muted)' }} className="text-sm mt-1">Track and manage all CIS automations across accounts</p>
+            </div>
           </div>
           {editMode && (
             <button className="btn btn-teal" onClick={openNew}>+ Add Automation</button>
@@ -420,13 +425,13 @@ export default function AutomationCatalogue() {
                   <label key={acc.id} style={{
                     display: 'flex', alignItems: 'center', gap: '0.4rem',
                     padding: '0.3rem 0.7rem', borderRadius: '20px', cursor: 'pointer',
-                    background: checked ? 'rgba(20,184,166,0.15)' : 'var(--surface3)',
-                    border: `1px solid ${checked ? 'var(--teal)' : 'var(--border-soft)'}`,
-                    fontSize: '0.8rem', color: checked ? 'var(--teal)' : 'var(--txt-muted)',
+                    background: checked ? 'var(--coral-dim)' : 'var(--surface2)',
+                    border: `1px solid ${checked ? 'var(--coral)' : 'var(--border)'}`,
+                    fontSize: '0.8rem', color: checked ? 'var(--coral-light)' : 'var(--txt-muted)',
                     transition: 'all 0.15s'
                   }}>
                     <input type="checkbox" checked={checked} onChange={() => toggleApplicable(acc.id)}
-                      style={{ accentColor: 'var(--teal)', width: '13px', height: '13px' }} />
+                      style={{ accentColor: 'var(--coral)', width: '13px', height: '13px' }} />
                     {acc.name}
                   </label>
                 )
@@ -457,7 +462,7 @@ export default function AutomationCatalogue() {
                   </div>
                   {acts.map((act) => (
                     <label key={act.id} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.4rem 0.75rem', cursor: 'pointer', borderBottom: '1px solid var(--border-soft)' }}>
-                      <input type="checkbox" checked={linkedIds.includes(act.id)} onChange={() => toggleActivity(act.id)} style={{ accentColor: 'var(--teal)' }} />
+                      <input type="checkbox" checked={linkedIds.includes(act.id)} onChange={() => toggleActivity(act.id)} style={{ accentColor: 'var(--coral)' }} />
                       <span style={{ fontSize: '0.82rem', color: 'var(--txt)' }}>
                         {act.name}
                         {act.complexity && <span style={{ marginLeft: '0.4rem', fontSize: '0.7rem', color: 'var(--txt-muted)' }}>[{act.complexity}]</span>}
@@ -526,10 +531,10 @@ function AutomationCard({ auto, editMode, onEdit, onDelete }) {
   const roi         = auto.roi || {}
 
   return (
-    <div className="automation-card" style={{
+    <div className="glass rounded-2xl" style={{
       padding: '1.5rem',
       borderLeft: `4px solid ${TYPE_BORDER[auto.automation_type] || 'var(--border)'}`,
-      background: auto.automation_type === 'AI' ? 'linear-gradient(135deg, rgba(139,92,246,0.04) 0%, #fff 60%)' : '#fff',
+      background: auto.automation_type === 'AI' ? 'linear-gradient(135deg, var(--sienna-dim), var(--coral-dim))' : 'var(--surface)',
     }}>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.75rem' }}>
@@ -568,8 +573,8 @@ function AutomationCard({ auto, editMode, onEdit, onDelete }) {
           {auto.applicable_account_names.map((name) => (
             <span key={name} style={{
               fontSize: '0.7rem', padding: '0.15rem 0.55rem', borderRadius: '20px',
-              background: 'rgba(20,184,166,0.12)', color: 'var(--teal)',
-              border: '1px solid rgba(20,184,166,0.3)', fontWeight: 500
+              background: 'var(--coral-dim)', color: 'var(--coral-light)',
+              border: '1px solid rgba(224,112,85,0.30)', fontWeight: 500
             }}>
               {name}
             </span>
@@ -602,12 +607,12 @@ function AutomationCard({ auto, editMode, onEdit, onDelete }) {
           )}
           {roi.fte_equivalent_saved > 0 && (
             <div style={{ fontSize: '0.75rem' }}>
-              <span style={{ fontWeight: 600, color: 'var(--teal)' }}>{roi.fte_equivalent_saved.toFixed(2)} FTE</span>
+              <span style={{ fontWeight: 600, color: 'var(--coral)' }}>{roi.fte_equivalent_saved.toFixed(2)} FTE</span>
             </div>
           )}
           {roi.cost_saved_monthly_usd > 0 && (
             <div style={{ fontSize: '0.75rem' }}>
-              <span style={{ fontWeight: 600, color: 'var(--teal)' }}>${Number(roi.cost_saved_monthly_usd).toLocaleString()}/mo</span>
+              <span style={{ fontWeight: 600, color: 'var(--coral)' }}>${Number(roi.cost_saved_monthly_usd).toLocaleString()}/mo</span>
             </div>
           )}
           {roi.error_reduction_pct > 0 && (

@@ -25,23 +25,34 @@ ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend)
 // ─── Helpers ───────────────────────────────────────────────────────────────
 function KpiMini({ label, value, sub, accent }) {
   return (
-    <div className="kpi-mini">
-      <span className="kpi-mini-label" style={{ color: accent || 'var(--teal)' }}>{label}</span>
-      <span className="kpi-mini-value">{value ?? '—'}</span>
-      {sub && <span className="kpi-mini-sub">{sub}</span>}
+    <div className="glass" style={{
+      borderRadius: 'var(--radius-lg)',
+      padding: '0.9rem 1rem',
+      display: 'flex', flexDirection: 'column', gap: '0.25rem',
+      borderTop: `3px solid ${accent || 'var(--coral)'}`,
+    }}>
+      <span style={{ fontSize: '0.7rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: accent || 'var(--coral)' }}>{label}</span>
+      <span style={{ fontSize: '1.3rem', fontWeight: 700, color: 'var(--txt)' }}>{value ?? '—'}</span>
+      {sub && <span style={{ fontSize: '0.7rem', color: 'var(--txt-faint)' }}>{sub}</span>}
     </div>
   )
 }
 
 function SectionHeader({ title, count }) {
   return (
-    <div className="detail-section-header">
+    <div style={{
+      padding: '0.85rem 1.25rem',
+      background: 'rgba(255,248,244,0.03)',
+      borderBottom: '1px solid var(--border)',
+      fontSize: '0.82rem', fontWeight: 600, color: 'var(--txt)',
+      display: 'flex', alignItems: 'center', gap: '0.5rem',
+    }}>
       <span>{title}</span>
       {count != null && (
         <span style={{
           fontSize: '0.7rem',
-          background: 'var(--surface3)',
-          color: 'var(--txt-muted)',
+          background: 'var(--coral-dim)',
+          color: 'var(--coral)',
           padding: '0.15rem 0.55rem',
           borderRadius: 20,
           fontWeight: 600,
@@ -55,27 +66,26 @@ function SectionHeader({ title, count }) {
 
 function StatusPill({ status, onHero }) {
   if (onHero) {
-    // White pill on teal hero background
     const dot = status === 'Active' ? '🟢' : status === 'Live' ? '🟢' : '🟡'
     return (
       <span style={{
         display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
         padding: '0.2rem 0.7rem', borderRadius: 20,
         fontSize: '0.72rem', fontWeight: 600,
-        background: 'rgba(255,255,255,0.2)',
-        color: '#fff',
-        border: '1px solid rgba(255,255,255,0.35)',
+        background: 'rgba(255,248,244,0.10)',
+        color: 'var(--txt-muted)',
+        border: '1px solid var(--border)',
       }}>{dot} {status}</span>
     )
   }
   const colours = {
-    Live:       { bg: 'rgba(16,185,129,.12)', fg: '#059669' },
-    'In Build': { bg: 'rgba(59,130,246,.12)', fg: '#2563eb' },
-    Planned:    { bg: 'rgba(245,158,11,.12)',  fg: '#d97706' },
-    Active:     { bg: 'rgba(16,185,129,.12)', fg: '#059669' },
-    Inactive:   { bg: 'var(--surface3)',       fg: 'var(--txt-muted)' },
+    Live:       { bg: 'rgba(82,212,138,.14)', fg: 'var(--green)' },
+    'In Build': { bg: 'rgba(91,143,224,.14)', fg: 'var(--blue)' },
+    Planned:    { bg: 'rgba(200,137,60,.14)',  fg: '#DCA563' },
+    Active:     { bg: 'rgba(82,212,138,.14)', fg: 'var(--green)' },
+    Inactive:   { bg: 'rgba(255,248,244,0.06)', fg: 'var(--txt-muted)' },
   }
-  const c = colours[status] || { bg: 'var(--surface3)', fg: 'var(--txt-muted)' }
+  const c = colours[status] || { bg: 'rgba(255,248,244,0.06)', fg: 'var(--txt-muted)' }
   return (
     <span style={{
       display: 'inline-block', padding: '0.15rem 0.55rem', borderRadius: 20,
@@ -163,13 +173,13 @@ export default function AccountDetail() {
   // Total managed resources (sum of quantities)
   const totalResources = estate.reduce((s, e) => s + (e.quantity || 0), 0)
 
-  // Ticket chart
+  // Ticket chart — coral/amber palette
   const ticketChartData = tickets.length > 0 ? {
     labels: tickets.map(t => t.ticket_type),
     datasets: [{
       label: 'Volume',
       data: tickets.map(t => t.volume || 0),
-      backgroundColor: 'rgba(20,184,166,0.75)',
+      backgroundColor: 'rgba(224,112,85,0.75)',
       borderRadius: 4,
       borderSkipped: false,
     }],
@@ -182,11 +192,11 @@ export default function AccountDetail() {
     scales: {
       x: {
         ticks: { color: 'var(--txt-muted)', font: { size: 10 }, maxRotation: 45 },
-        grid: { color: 'rgba(0,0,0,0.05)' },
+        grid: { color: 'rgba(255,248,244,0.05)' },
       },
       y: {
         ticks: { color: 'var(--txt-muted)', font: { size: 11 } },
-        grid: { color: 'rgba(0,0,0,0.05)' },
+        grid: { color: 'rgba(255,248,244,0.05)' },
         beginAtZero: true,
       },
     },
@@ -213,25 +223,42 @@ export default function AccountDetail() {
       </button>
 
       {/* ── Hero ──────────────────────────────────────────────────────── */}
-      <div className="account-hero" style={{ marginBottom: '1.5rem' }}>
-        <div className="account-avatar">
-          {account.name?.[0]?.toUpperCase() || '?'}
-        </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-            <h2 className="account-name">{account.name}</h2>
-            <StatusPill status={account.status} onHero />
+      <div className="hero-glass" style={{ padding: '1.5rem 2rem', marginBottom: '1.5rem' }}>
+        <div className="orb-coral" style={{ position: 'absolute', width: '20rem', height: '20rem', top: '-6rem', right: '-4rem', opacity: 0.45 }} />
+        <div className="orb-amber" style={{ position: 'absolute', width: '15rem', height: '15rem', bottom: '-5rem', left: '1rem', opacity: 0.35 }} />
+        <div style={{ position: 'relative', zIndex: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
+            <div className="glass-coral" style={{
+              width: 56, height: 56, borderRadius: 16, flexShrink: 0,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: '1.5rem', fontWeight: 800, color: 'var(--coral-light)',
+            }}>
+              {account.name?.[0]?.toUpperCase() || '?'}
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                <h2 className="gradient-text" style={{ fontSize: '1.75rem', fontWeight: 800, margin: 0 }}>{account.name}</h2>
+                <StatusPill status={account.status} onHero />
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.5rem', alignItems: 'center' }}>
+                <CloudPlatformPills account={account} estate={estate} onHero />
+                {account.contract_type && (
+                  <span className="glass-sm" style={{ padding: '0.2rem 0.65rem', borderRadius: 20, fontSize: '0.72rem', fontWeight: 600, color: 'var(--txt-muted)' }}>
+                    {account.contract_type}
+                  </span>
+                )}
+                {account.notes && (
+                  <span style={{ fontSize: '0.78rem', color: 'var(--txt-muted)', fontStyle: 'italic' }}>
+                    {account.notes}
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
-          <div className="account-meta">
-            <CloudPlatformPills account={account} estate={estate} onHero />
-            {account.contract_type && (
-              <span className="info-pill">📄 {account.contract_type}</span>
-            )}
-            {account.notes && (
-              <span style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.75)', fontStyle: 'italic' }}>
-                {account.notes}
-              </span>
-            )}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <span className="glass-sm" style={{ padding: '0.2rem 0.7rem', borderRadius: 20, fontSize: '0.72rem', fontWeight: 600, color: 'var(--txt-muted)' }}>
+              {account.status}
+            </span>
           </div>
         </div>
       </div>
@@ -239,10 +266,8 @@ export default function AccountDetail() {
       {/* ── Support Model Strip ───────────────────────────────────────── */}
       {(account.support_model || account.noc_in_scope != null || account.has_project_activities != null ||
         account.team_model || account.monthly_revenue != null || account.end_user_entities != null) && (
-        <div style={{
-          background: 'var(--surface)',
-          border: '1px solid var(--border)',
-          borderRadius: 'var(--radius)',
+        <div className="glass-coral" style={{
+          borderRadius: 'var(--radius-lg)',
           padding: '1rem 1.25rem',
           marginBottom: '1.25rem',
           display: 'flex',
@@ -250,14 +275,14 @@ export default function AccountDetail() {
           gap: '1.5rem',
           alignItems: 'center',
         }}>
-          <div style={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--txt-faint)', marginRight: '0.5rem' }}>Support Model</div>
+          <div style={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--coral)', marginRight: '0.5rem' }}>Support Model</div>
           {account.support_model && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
               <span style={{ fontSize: '0.65rem', color: 'var(--txt-faint)', fontWeight: 500 }}>Coverage</span>
               <span style={{
                 padding: '0.15rem 0.6rem', borderRadius: 20, fontSize: '0.75rem', fontWeight: 700,
-                background: account.support_model === '24x7' ? 'rgba(239,68,68,.12)' : 'rgba(59,130,246,.12)',
-                color: account.support_model === '24x7' ? '#dc2626' : '#2563eb',
+                background: account.support_model === '24x7' ? 'rgba(224,87,87,.20)' : 'rgba(91,143,224,.20)',
+                color: account.support_model === '24x7' ? 'var(--red)' : 'var(--blue)',
               }}>{account.support_model}</span>
             </div>
           )}
@@ -266,8 +291,8 @@ export default function AccountDetail() {
               <span style={{ fontSize: '0.65rem', color: 'var(--txt-faint)', fontWeight: 500 }}>NOC</span>
               <span style={{
                 padding: '0.15rem 0.6rem', borderRadius: 20, fontSize: '0.75rem', fontWeight: 600,
-                background: account.noc_in_scope ? 'rgba(20,184,166,.12)' : 'var(--surface3)',
-                color: account.noc_in_scope ? 'var(--teal)' : 'var(--txt-muted)',
+                background: account.noc_in_scope ? 'var(--coral-dim)' : 'rgba(255,248,244,0.06)',
+                color: account.noc_in_scope ? 'var(--coral)' : 'var(--txt-muted)',
               }}>{account.noc_in_scope ? 'In-scope' : 'External team'}</span>
             </div>
           )}
@@ -276,8 +301,8 @@ export default function AccountDetail() {
               <span style={{ fontSize: '0.65rem', color: 'var(--txt-faint)', fontWeight: 500 }}>Project Activities</span>
               <span style={{
                 padding: '0.15rem 0.6rem', borderRadius: 20, fontSize: '0.75rem', fontWeight: 600,
-                background: account.has_project_activities ? 'rgba(16,185,129,.12)' : 'var(--surface3)',
-                color: account.has_project_activities ? '#059669' : 'var(--txt-muted)',
+                background: account.has_project_activities ? 'rgba(82,212,138,.14)' : 'rgba(255,248,244,0.06)',
+                color: account.has_project_activities ? 'var(--green)' : 'var(--txt-muted)',
               }}>{account.has_project_activities ? 'Yes' : 'No'}</span>
             </div>
           )}
@@ -290,7 +315,7 @@ export default function AccountDetail() {
           {account.monthly_revenue != null && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
               <span style={{ fontSize: '0.65rem', color: 'var(--txt-faint)', fontWeight: 500 }}>Monthly Revenue</span>
-              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--txt)' }}>
+              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--coral-light)' }}>
                 ${account.monthly_revenue.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
               </span>
             </div>
@@ -306,11 +331,11 @@ export default function AccountDetail() {
 
       {/* ── KPI mini-grid ─────────────────────────────────────────────── */}
       <div className="kpi-mini-grid" style={{ marginBottom: '1.5rem' }}>
-        <KpiMini label="Billable FTE" value={totalFTE.toFixed(1)} sub={`${billableResources.length} resources`} accent="var(--teal)" />
-        <KpiMini label="Activities in Scope" value={account.activities ?? inScopeActivities.length} sub="of all defined activities" accent="var(--amber)" />
+        <KpiMini label="Billable FTE" value={totalFTE.toFixed(1)} sub={`${billableResources.length} resources`} accent="var(--coral)" />
+        <KpiMini label="Activities in Scope" value={account.activities ?? inScopeActivities.length} sub="of all defined activities" accent="var(--amber-brand)" />
         <KpiMini label="Automations Live" value={account.automations ?? automations.filter(a => a.status === 'Live').length} sub="active automations" accent="var(--green)" />
-        <KpiMini label="Cloud Resources" value={(account.cloud_resources ?? estateRows.reduce((s, e) => s + e.quantity, 0)).toLocaleString()} sub="managed assets" accent="var(--purple)" />
-        <KpiMini label="Monthly Tickets" value={totalTickets > 0 ? totalTickets.toLocaleString() : '—'} sub={totalTickets > 0 ? `≈ ${totalEffortFTE.toFixed(1)} FTE effort` : 'No ticket data'} accent="var(--sky)" />
+        <KpiMini label="Cloud Resources" value={(account.cloud_resources ?? estateRows.reduce((s, e) => s + e.quantity, 0)).toLocaleString()} sub="managed assets" accent="var(--blue)" />
+        <KpiMini label="Monthly Tickets" value={totalTickets > 0 ? totalTickets.toLocaleString() : '—'} sub={totalTickets > 0 ? `≈ ${totalEffortFTE.toFixed(1)} FTE effort` : 'No ticket data'} accent="var(--amber-light-brand)" />
         <KpiMini
           label="Resources / FTE"
           value={billableFTE > 0 ? (totalResources / billableFTE).toFixed(1) : '—'}
@@ -323,7 +348,7 @@ export default function AccountDetail() {
       <div className="detail-grid">
 
         {/* Automations */}
-        <div className="detail-section">
+        <div className="glass" style={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
           <SectionHeader title="Automations" count={automations.length} />
           <div className="detail-section-body">
             {automations.length === 0 ? (
@@ -348,7 +373,7 @@ export default function AccountDetail() {
                 </thead>
                 <tbody>
                   {automations.map((auto, i) => (
-                    <tr key={auto.id || i} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                    <tr key={auto.id || i} style={{ borderBottom: '1px solid var(--border)' }}>
                       <td style={{ padding: '0.6rem 0.75rem', fontWeight: 600, color: 'var(--txt)', fontSize: '0.82rem' }}>
                         {auto.name}
                       </td>
@@ -370,7 +395,7 @@ export default function AccountDetail() {
         </div>
 
         {/* Cloud Estate */}
-        <div className="detail-section">
+        <div className="glass" style={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
           <SectionHeader title="Cloud Estate" count={estateRows.length > 0 ? estateRows.length + ' types' : undefined} />
           <div className="detail-section-body">
             {(account.aws_account_count != null && (account.cloud_primary === 'AWS' || account.cloud_primary === 'Both')) && (
@@ -381,8 +406,8 @@ export default function AccountDetail() {
             )}
             {(account.azure_account_count != null && (account.cloud_primary === 'Azure' || account.cloud_primary === 'Both')) && (
               <div className="detail-row" style={{ marginBottom: '0.35rem', paddingBottom: '0.5rem', borderBottom: '1px solid var(--border)' }}>
-                <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#7c3aed' }}>☁ Azure Accounts managed</span>
-                <span style={{ fontWeight: 700, color: '#7c3aed', fontSize: '0.9rem' }}>{account.azure_account_count}</span>
+                <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--blue)' }}>☁ Azure Accounts managed</span>
+                <span style={{ fontWeight: 700, color: 'var(--blue)', fontSize: '0.9rem' }}>{account.azure_account_count}</span>
               </div>
             )}
             {estateRows.length === 0 ? (
@@ -396,7 +421,7 @@ export default function AccountDetail() {
                     </span>
                     <span style={{
                       fontWeight: 700,
-                      color: 'var(--teal)',
+                      color: 'var(--coral)',
                       fontSize: '0.9rem',
                       fontFamily: 'var(--font-display)',
                     }}>
@@ -410,7 +435,7 @@ export default function AccountDetail() {
         </div>
 
         {/* Team Roster */}
-        <div className="detail-section">
+        <div className="glass" style={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
           <SectionHeader title="Team Roster" count={billableResources.length} />
           <div className="detail-section-body">
             {billableResources.length === 0 ? (
@@ -441,7 +466,7 @@ export default function AccountDetail() {
         </div>
 
         {/* Ticket Breakdown */}
-        <div className="detail-section">
+        <div className="glass" style={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
           <SectionHeader title="Ticket Breakdown" count={tickets.length > 0 ? `${totalTickets} tickets` : undefined} />
           <div className="detail-section-body">
             {tickets.length === 0 ? (
@@ -461,7 +486,7 @@ export default function AccountDetail() {
                         <div key={i} className="detail-row">
                           <span style={{ fontSize: '0.79rem', color: 'var(--txt)' }}>{t.ticket_type}</span>
                           <div style={{ textAlign: 'right' }}>
-                            <span style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--teal)' }}>
+                            <span style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--coral)' }}>
                               {t.volume}
                             </span>
                             {t.effort_hrs > 0 && (
@@ -481,7 +506,7 @@ export default function AccountDetail() {
 
         {/* Activities in Scope */}
         {inScopeActivities.length > 0 && (
-          <div className="detail-section" style={{ gridColumn: '1 / -1' }}>
+          <div className="glass" style={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden', gridColumn: '1 / -1' }}>
             <SectionHeader title="Activities in Scope" count={inScopeActivities.length} />
             <div className="detail-section-body">
               <div style={{
@@ -490,9 +515,8 @@ export default function AccountDetail() {
                 gap: '0.5rem',
               }}>
                 {Object.entries(actByCategory).sort().map(([cat, acts]) => (
-                  <div key={cat} style={{
-                    background: 'var(--surface3)',
-                    borderRadius: 'var(--radius)',
+                  <div key={cat} className="glass-sm" style={{
+                    borderRadius: 'var(--radius-lg)',
                     padding: '0.65rem 0.85rem',
                   }}>
                     <div style={{
@@ -500,7 +524,7 @@ export default function AccountDetail() {
                       fontWeight: 700,
                       textTransform: 'uppercase',
                       letterSpacing: '0.05em',
-                      color: 'var(--teal)',
+                      color: 'var(--coral)',
                       marginBottom: '0.4rem',
                     }}>
                       {cat} ({acts.length})
@@ -544,13 +568,11 @@ function CloudPlatformPills({ account, estate, onHero }) {
     return (
       <>
         {platforms.map(p => (
-          <span key={p} style={{
+          <span key={p} className="glass-sm" style={{
             display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
             fontSize: '0.72rem', fontWeight: 600,
             padding: '0.2rem 0.65rem', borderRadius: 20,
-            background: 'rgba(255,255,255,0.15)',
-            color: '#fff',
-            border: '1px solid rgba(255,255,255,0.25)',
+            color: 'var(--txt-muted)',
             marginRight: '0.35rem',
           }}>☁ {p}</span>
         ))}
@@ -561,7 +583,13 @@ function CloudPlatformPills({ account, estate, onHero }) {
   return (
     <>
       {platforms.map(p => (
-        <span key={p} className="info-pill">☁ {p}</span>
+        <span key={p} style={{
+          display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
+          fontSize: '0.72rem', fontWeight: 600,
+          padding: '0.2rem 0.65rem', borderRadius: 20,
+          background: 'var(--coral-dim)', color: 'var(--coral)',
+          border: '1px solid rgba(224,112,85,.2)',
+        }}>☁ {p}</span>
       ))}
     </>
   )

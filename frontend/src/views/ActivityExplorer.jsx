@@ -6,7 +6,7 @@ import { useToast } from '../components/Toast.jsx'
 
 const COMPLEXITY_COLORS = {
   L1:  'var(--green)',
-  L2:  'var(--teal)',
+  L2:  'var(--coral)',
   L3:  'var(--amber)',
   SME: 'var(--red)'
 }
@@ -115,9 +115,16 @@ export default function ActivityExplorer() {
 
   return (
     <div className="view animate-fade-in">
-      <div className="view-header">
-        <h1>Activity Explorer</h1>
-        <p>Browse and manage activities across all accounts</p>
+      <div className="hero-glass p-6 mb-2">
+        <div className="orb-coral absolute w-72 h-72 -top-20 -right-12 opacity-50" />
+        <div className="orb-amber absolute w-52 h-52 -bottom-16 left-8 opacity-40" />
+        <div className="relative z-10 flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl glass-coral flex items-center justify-center text-2xl">⚡</div>
+          <div>
+            <h1 className="gradient-text text-3xl font-bold leading-tight">Activity Explorer</h1>
+            <p style={{ color: 'var(--txt-muted)' }} className="text-sm mt-1">Browse and manage activities across all accounts</p>
+          </div>
+        </div>
       </div>
 
       {loading ? (
@@ -253,7 +260,7 @@ export default function ActivityExplorer() {
                         <span style={{
                           fontSize: '0.78rem',
                           fontWeight: 700,
-                          color: coverageCount(act) > 0 ? 'var(--teal)' : 'var(--txt-faint)'
+                          color: coverageCount(act) > 0 ? 'var(--coral)' : 'var(--txt-faint)'
                         }}>
                           {coverageCount(act)}/{accounts.length}
                         </span>

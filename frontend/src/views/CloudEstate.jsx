@@ -16,15 +16,15 @@ import { useToast } from '../components/Toast.jsx'
 ChartJS.register(ArcElement, CategoryScale, LinearScale, BarElement, Tooltip, Legend)
 
 const PALETTE = [
-  '#2e1065', '#4c1d95', '#5b21b6', '#6d28d9',
-  '#7c3aed', '#8b5cf6', '#a78bfa', '#c4b5fd',
+  '#E07055', '#C8893C', '#F08872', '#DCA563',
+  '#A8432A', '#966010', '#F4A58A', '#E8C088',
 ]
 
-// Cloud provider colours
+// Cloud provider colours — warm theme
 const PROVIDER_META = {
-  AWS:   { color: '#f97316', bg: '#fff4e6', icon: '⬡', label: 'AWS' },
-  Azure: { color: '#3b82f6', bg: '#edf4ff', icon: '△', label: 'Azure' },
-  Other: { color: '#94a3b8', bg: '#f8fafc', icon: '☁', label: 'Other' },
+  AWS:   { color: '#f97316', bg: 'rgba(249,115,22,0.14)', icon: '⬡', label: 'AWS' },
+  Azure: { color: '#5b8fe0', bg: 'rgba(91,143,224,0.14)', icon: '△', label: 'Azure' },
+  Other: { color: 'rgba(245,237,232,0.38)', bg: 'rgba(255,248,244,0.07)', icon: '☁', label: 'Other' },
 }
 
 // ─── KPI helpers ──────────────────────────────────────────────────────────────
@@ -59,7 +59,7 @@ function ChartLegend({ items }) {
             width: 10, height: 10, borderRadius: '50%',
             background: item.color, flexShrink: 0,
           }} />
-          <span style={{ fontSize: '0.72rem', color: 'var(--txt-muted)' }}>{item.label}</span>
+          <span style={{ fontSize: '0.72rem', color: 'rgba(245,237,232,0.62)' }}>{item.label}</span>
         </div>
       ))}
     </div>
@@ -71,7 +71,7 @@ function ChartEmpty({ message }) {
   return (
     <div className="chart-empty">
       <span style={{ fontSize: '1.6rem', opacity: 0.35 }}>📊</span>
-      <span style={{ fontSize: '0.8rem', color: 'var(--txt-muted)', textAlign: 'center' }}>
+      <span style={{ fontSize: '0.8rem', color: 'rgba(245,237,232,0.62)', textAlign: 'center' }}>
         {message || 'No data yet'}
       </span>
     </div>
@@ -81,10 +81,10 @@ function ChartEmpty({ message }) {
 // ─── Chart card wrapper ───────────────────────────────────────────────────────
 function ChartCard({ title, subtitle, children, style }) {
   return (
-    <div className="chart-card" style={style}>
+    <div className="glass rounded-2xl p-5 mb-4" style={style}>
       <div style={{ marginBottom: '0.85rem' }}>
-        <p className="chart-title">{title}</p>
-        {subtitle && <p className="chart-subtitle">{subtitle}</p>}
+        <p style={{ fontSize: '0.92rem', fontWeight: 600, color: '#F5EDE8', marginBottom: '0.2rem' }}>{title}</p>
+        {subtitle && <p style={{ fontSize: '0.75rem', color: 'rgba(245,237,232,0.38)' }}>{subtitle}</p>}
       </div>
       {children}
     </div>
@@ -95,7 +95,6 @@ function ChartCard({ title, subtitle, children, style }) {
 function EstateTableRow({ account, resources, compute, containers, databases, storage, other, total }) {
   const [expanded, setExpanded] = useState(false)
 
-  // Derive cloud from resource types in this account's data
   const hasPlatform = (platform) => resources.some(r => r.cloud_layer === platform)
   const displayPlatform = hasPlatform('Azure') && hasPlatform('AWS') ? 'Multi-Cloud'
     : hasPlatform('Azure') ? 'Azure'
@@ -103,14 +102,14 @@ function EstateTableRow({ account, resources, compute, containers, databases, st
     : (account.cloud_primary || 'AWS')
 
   const cloudBadgeColor = displayPlatform === 'AWS'
-    ? '#f59e0b'
+    ? '#f97316'
     : displayPlatform === 'Azure'
-    ? '#38bdf8'
+    ? '#5b8fe0'
     : displayPlatform === 'GCP'
-    ? '#4ade80'
+    ? '#52d48a'
     : displayPlatform === 'Multi-Cloud'
-    ? '#a78bfa'
-    : 'var(--txt-muted)'
+    ? '#E07055'
+    : 'rgba(245,237,232,0.38)'
 
   return (
     <>
@@ -118,58 +117,58 @@ function EstateTableRow({ account, resources, compute, containers, databases, st
         onClick={() => setExpanded(e => !e)}
         style={{
           cursor: 'pointer',
-          background: expanded ? 'rgba(20,184,166,0.06)' : 'transparent',
+          background: expanded ? 'rgba(224,112,85,0.06)' : 'transparent',
           transition: 'background 0.15s',
         }}
       >
-        <td>
+        <td style={{ padding: '0.75rem 1rem', borderBottom: '1px solid rgba(255,248,244,0.05)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
             <span style={{
               width: 30, height: 30, borderRadius: 8,
-              background: 'var(--surface3)',
+              background: 'rgba(224,112,85,0.12)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: '0.75rem', fontWeight: 700, color: 'var(--teal)',
+              fontSize: '0.75rem', fontWeight: 700, color: '#E07055',
               flexShrink: 0,
             }}>
               {account.name?.[0]?.toUpperCase() || '?'}
             </span>
             <div>
-              <div style={{ fontWeight: 600, color: 'var(--txt)', fontSize: '0.82rem' }}>{account.name}</div>
-              <div style={{ fontSize: '0.68rem', color: 'var(--txt-faint)' }}>{expanded ? '▲ collapse' : '▼ expand'}</div>
+              <div style={{ fontWeight: 600, color: '#F5EDE8', fontSize: '0.82rem' }}>{account.name}</div>
+              <div style={{ fontSize: '0.68rem', color: 'rgba(245,237,232,0.38)' }}>{expanded ? '▲ collapse' : '▼ expand'}</div>
             </div>
           </div>
         </td>
-        <td>
+        <td style={{ padding: '0.75rem 1rem', borderBottom: '1px solid rgba(255,248,244,0.05)' }}>
           <span style={{
             display: 'inline-block',
             padding: '0.15rem 0.55rem',
             borderRadius: 20,
             fontSize: '0.7rem',
             fontWeight: 600,
-            background: 'var(--surface3)',
+            background: 'rgba(255,248,244,0.07)',
             color: cloudBadgeColor,
           }}>
             {displayPlatform}
           </span>
         </td>
-        <td style={{ textAlign: 'right', color: 'var(--txt)' }}>{compute.toLocaleString()}</td>
-        <td style={{ textAlign: 'right', color: 'var(--txt)' }}>{containers.toLocaleString()}</td>
-        <td style={{ textAlign: 'right', color: 'var(--txt)' }}>{databases.toLocaleString()}</td>
-        <td style={{ textAlign: 'right', color: 'var(--txt)' }}>{storage.toLocaleString()}</td>
-        <td style={{ textAlign: 'right', color: 'var(--txt-muted)' }}>{other.toLocaleString()}</td>
-        <td style={{ textAlign: 'right', fontWeight: 700, color: 'var(--teal)' }}>{total.toLocaleString()}</td>
+        <td style={{ padding: '0.75rem 1rem', borderBottom: '1px solid rgba(255,248,244,0.05)', textAlign: 'right', color: '#F5EDE8' }}>{compute.toLocaleString()}</td>
+        <td style={{ padding: '0.75rem 1rem', borderBottom: '1px solid rgba(255,248,244,0.05)', textAlign: 'right', color: '#F5EDE8' }}>{containers.toLocaleString()}</td>
+        <td style={{ padding: '0.75rem 1rem', borderBottom: '1px solid rgba(255,248,244,0.05)', textAlign: 'right', color: '#F5EDE8' }}>{databases.toLocaleString()}</td>
+        <td style={{ padding: '0.75rem 1rem', borderBottom: '1px solid rgba(255,248,244,0.05)', textAlign: 'right', color: '#F5EDE8' }}>{storage.toLocaleString()}</td>
+        <td style={{ padding: '0.75rem 1rem', borderBottom: '1px solid rgba(255,248,244,0.05)', textAlign: 'right', color: 'rgba(245,237,232,0.62)' }}>{other.toLocaleString()}</td>
+        <td style={{ padding: '0.75rem 1rem', borderBottom: '1px solid rgba(255,248,244,0.05)', textAlign: 'right', fontWeight: 700, color: '#E07055' }}>{total.toLocaleString()}</td>
       </tr>
       {expanded && resources.length > 0 && (
         <tr>
           <td colSpan={8} style={{ padding: 0 }}>
             <div style={{
-              background: 'var(--surface2)',
-              borderTop: '1px solid var(--border)',
-              borderBottom: '1px solid var(--border)',
+              background: 'rgba(255,248,244,0.03)',
+              borderTop: '1px solid rgba(255,248,244,0.08)',
+              borderBottom: '1px solid rgba(255,248,244,0.08)',
               padding: '0.85rem 1.25rem',
             }}>
               {(() => {
-                const providerColors = { AWS: '#f97316', Azure: '#7c3aed', Other: '#94a3b8' }
+                const providerColors = { AWS: '#f97316', Azure: '#5b8fe0', Other: 'rgba(245,237,232,0.38)' }
                 const groups = {}
                 resources.forEach(r => {
                   const layer = (r.cloud_layer || '').toUpperCase()
@@ -206,13 +205,13 @@ function EstateTableRow({ account, resources, compute, containers, databases, st
                               alignItems: 'center',
                               gap: '0.5rem',
                               padding: '0.35rem 0.65rem',
-                              background: 'var(--surface3)',
+                              background: 'rgba(255,248,244,0.05)',
                               borderRadius: 'var(--radius)',
                               fontSize: '0.78rem',
                               borderLeft: `2px solid ${providerColors[provider]}55`,
                             }}>
                               <span style={{
-                                color: 'var(--txt-muted)',
+                                color: 'rgba(245,237,232,0.62)',
                                 overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                               }}>{r.resource_type_name}</span>
                               <span style={{
@@ -307,7 +306,6 @@ export default function CloudEstate() {
   const providerKeys = Object.keys(providerTotals).filter(k => providerTotals[k] > 0)
 
   // ── Chart 1: Stacked horizontal bar — top resource types per account ────────
-  // Gather all unique resource_type_names across filtered accounts, sorted by total desc
   const typeMap = {}
   allResources.forEach(r => {
     typeMap[r.resource_type_name] = (typeMap[r.resource_type_name] || 0) + r.quantity
@@ -339,18 +337,23 @@ export default function CloudEstate() {
     scales: {
       x: {
         stacked: true,
-        ticks: { color: 'var(--txt-muted)', font: { size: 11 } },
-        grid: { color: 'rgba(0,0,0,0.05)' },
+        ticks: { color: 'rgba(245,237,232,0.55)', font: { family: 'Inter', size: 11 } },
+        grid: { color: 'rgba(255,248,244,0.06)' },
       },
       y: {
         stacked: true,
-        ticks: { color: 'var(--txt-muted)', font: { size: 11 } },
-        grid: { color: 'rgba(0,0,0,0.05)' },
+        ticks: { color: 'rgba(245,237,232,0.55)', font: { family: 'Inter', size: 11 } },
+        grid: { color: 'rgba(255,248,244,0.06)' },
       },
     },
     plugins: {
       legend: { display: false },
       tooltip: {
+        backgroundColor: 'rgba(14,12,11,0.90)',
+        borderColor: 'rgba(255,248,244,0.12)',
+        borderWidth: 1,
+        titleColor: '#F5EDE8',
+        bodyColor: 'rgba(245,237,232,0.70)',
         callbacks: {
           label: (item) => ` ${item.dataset.label}: ${item.raw.toLocaleString()}`,
         },
@@ -370,7 +373,7 @@ export default function CloudEstate() {
   const layerLabels = Object.keys(layerMap)
   const layerValues = layerLabels.map(k => layerMap[k])
   const layerColors = layerLabels.map(l =>
-    PROVIDER_META[l]?.color || PALETTE[layerLabels.indexOf(l) % PALETTE.length]
+    l === 'AWS' ? '#f97316' : l === 'Azure' ? '#5b8fe0' : PALETTE[layerLabels.indexOf(l) % PALETTE.length]
   )
 
   const doughnutData = {
@@ -390,6 +393,11 @@ export default function CloudEstate() {
     plugins: {
       legend: { display: false },
       tooltip: {
+        backgroundColor: 'rgba(14,12,11,0.90)',
+        borderColor: 'rgba(255,248,244,0.12)',
+        borderWidth: 1,
+        titleColor: '#F5EDE8',
+        bodyColor: 'rgba(245,237,232,0.70)',
         callbacks: {
           label: (item) => ` ${item.label}: ${item.raw.toLocaleString()}`,
         },
@@ -422,36 +430,42 @@ export default function CloudEstate() {
 
   return (
     <div className="view animate-fade-in">
-      <div className="view-header">
-        <h1>Cloud Estate</h1>
-        <p>All cloud resources across managed accounts</p>
+
+      {/* ── Hero Section ─────────────────────────────────────────── */}
+      <div className="hero-glass p-6 mb-6">
+        <div className="orb-coral" style={{ position: 'absolute', width: '18rem', height: '18rem', top: '-5rem', right: '-3rem', opacity: 0.5 }} />
+        <div className="orb-amber" style={{ position: 'absolute', width: '13rem', height: '13rem', bottom: '-4rem', left: '2rem', opacity: 0.4 }} />
+        <div style={{ position: 'relative', zIndex: 10, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+            <div className="glass-amber" style={{ width: 44, height: 44, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem' }}>☁️</div>
+            <div>
+              <h1 className="gradient-text" style={{ fontSize: '1.875rem', fontWeight: 700, margin: 0 }}>Cloud Estate</h1>
+              <p style={{ color: 'rgba(245,237,232,0.62)', fontSize: '0.875rem', marginTop: '0.125rem' }}>Resource inventory across all cloud accounts</p>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* ── Big KPI Bento Row ───────────────────────────────── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '1rem', marginBottom: '1.5rem' }}>
         {[
-          { label: 'Compute VMs',  value: kpiCompute,    icon: '💻', iconBg: '#fff0f3', color: '#ff4d6d' },
-          { label: 'Containers',   value: kpiContainers, icon: '📦', iconBg: '#fff4e6', color: '#f97316' },
-          { label: 'Databases',    value: kpiDatabases,  icon: '🗄️', iconBg: '#edf4ff', color: '#3b82f6' },
-          { label: 'Storage',      value: kpiStorage,    icon: '💾', iconBg: '#f3eeff', color: '#8b5cf6' },
-          { label: 'Total Assets', value: kpiTotal,      icon: '☁️', iconBg: '#edfbf5', color: '#10b981' },
+          { label: 'Compute VMs',  value: kpiCompute,    icon: '💻', accent: '#E07055' },
+          { label: 'Containers',   value: kpiContainers, icon: '📦', accent: '#C8893C' },
+          { label: 'Databases',    value: kpiDatabases,  icon: '🗄️', accent: '#5b8fe0' },
+          { label: 'Storage',      value: kpiStorage,    icon: '💾', accent: '#DCA563' },
+          { label: 'Total Assets', value: kpiTotal,      icon: '☁️', accent: '#52d48a' },
         ].map((k) => (
-          <div key={k.label} style={{
-            background: '#fff', border: '1px solid var(--border)',
-            borderRadius: 16, padding: '1.4rem 1.5rem',
-            boxShadow: '0 2px 12px rgba(0,0,0,0.07)',
-            display: 'flex', flexDirection: 'column', gap: '0.6rem',
-          }}>
+          <div key={k.label} className="glass" style={{ borderRadius: 16, padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             <div style={{
-              width: 46, height: 46, borderRadius: 12,
-              background: k.iconBg,
+              width: 42, height: 42, borderRadius: 10,
+              background: `${k.accent}18`,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: '1.3rem', marginBottom: '0.25rem',
+              fontSize: '1.2rem',
             }}>{k.icon}</div>
-            <div style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--txt)', lineHeight: 1, letterSpacing: '-0.02em' }}>
+            <div style={{ fontSize: '2rem', fontWeight: 700, color: '#F5EDE8', lineHeight: 1, letterSpacing: '-0.02em' }}>
               {k.value.toLocaleString()}
             </div>
-            <div style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--txt-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            <div style={{ fontSize: '0.72rem', fontWeight: 600, color: 'rgba(245,237,232,0.62)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               {k.label}
             </div>
           </div>
@@ -471,21 +485,10 @@ export default function CloudEstate() {
             const meta = PROVIDER_META[provider] || PROVIDER_META.Other
             const pct = kpiTotal > 0 ? ((providerTotals[provider] / kpiTotal) * 100).toFixed(0) : 0
             return (
-              <div key={provider} style={{
-                background: '#fff',
-                border: `1.5px solid ${meta.color}22`,
-                borderRadius: 16,
-                padding: '1.25rem 1.5rem',
-                boxShadow: '0 2px 12px rgba(0,0,0,0.06)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.5rem',
-                position: 'relative',
-                overflow: 'hidden',
-              }}>
-                {/* subtle tinted bg stripe */}
+              <div key={provider} className="glass" style={{ borderRadius: 16, padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.75rem', position: 'relative', overflow: 'hidden' }}>
+                {/* top accent bar */}
                 <div style={{
-                  position: 'absolute', top: 0, left: 0, right: 0, height: 4,
+                  position: 'absolute', top: 0, left: 0, right: 0, height: 3,
                   background: meta.color, borderRadius: '16px 16px 0 0',
                 }} />
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginTop: '0.5rem' }}>
@@ -498,10 +501,10 @@ export default function CloudEstate() {
                     {provider === 'AWS' ? '⬡' : provider === 'Azure' ? '△' : '☁'}
                   </div>
                   <div>
-                    <div style={{ fontSize: '1.7rem', fontWeight: 800, color: 'var(--txt)', lineHeight: 1, letterSpacing: '-0.03em' }}>
+                    <div style={{ fontSize: '1.7rem', fontWeight: 800, color: '#F5EDE8', lineHeight: 1, letterSpacing: '-0.03em' }}>
                       {providerTotals[provider].toLocaleString()}
                     </div>
-                    <div style={{ fontSize: '0.68rem', fontWeight: 600, color: 'var(--txt-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginTop: '0.1rem' }}>
+                    <div style={{ fontSize: '0.68rem', fontWeight: 600, color: 'rgba(245,237,232,0.62)', textTransform: 'uppercase', letterSpacing: '0.06em', marginTop: '0.1rem' }}>
                       {meta.label} Resources
                     </div>
                   </div>
@@ -509,7 +512,7 @@ export default function CloudEstate() {
                 {/* Progress bar */}
                 <div style={{ marginTop: '0.35rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
-                    <span style={{ fontSize: '0.68rem', color: 'var(--txt-faint)' }}>% of total</span>
+                    <span style={{ fontSize: '0.68rem', color: 'rgba(245,237,232,0.38)' }}>% of total</span>
                     <span style={{ fontSize: '0.72rem', fontWeight: 700, color: meta.color }}>{pct}%</span>
                   </div>
                   <div style={{ height: 5, background: `${meta.color}18`, borderRadius: 99, overflow: 'hidden' }}>
@@ -521,17 +524,8 @@ export default function CloudEstate() {
           })}
 
           {/* Multi-cloud split bar */}
-          <div style={{
-            background: '#fff',
-            border: '1px solid var(--border)',
-            borderRadius: 16,
-            padding: '1.25rem 1.5rem',
-            boxShadow: '0 2px 12px rgba(0,0,0,0.06)',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-          }}>
-            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--txt)', marginBottom: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+          <div className="glass" style={{ borderRadius: 16, padding: '1.25rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#F5EDE8', marginBottom: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               Cloud Distribution
             </div>
             {/* Stacked bar */}
@@ -557,8 +551,8 @@ export default function CloudEstate() {
                 return (
                   <div key={p} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                     <span style={{ width: 10, height: 10, borderRadius: 3, background: meta.color, flexShrink: 0 }} />
-                    <span style={{ fontSize: '0.72rem', color: 'var(--txt-muted)', fontWeight: 500 }}>
-                      {meta.label} <strong style={{ color: 'var(--txt)' }}>{pct}%</strong>
+                    <span style={{ fontSize: '0.72rem', color: 'rgba(245,237,232,0.62)', fontWeight: 500 }}>
+                      {meta.label} <strong style={{ color: '#F5EDE8' }}>{pct}%</strong>
                     </span>
                   </div>
                 )
@@ -569,39 +563,39 @@ export default function CloudEstate() {
       )}
 
       {/* ── Account filter chips ──────────────────────────────────────── */}
-      <div className="filter-bar" style={{ marginBottom: '1.25rem' }}>
-        <div className="chip-row">
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.25rem' }}>
+        <button
+          className={activeAcct === 'all' ? 'glass-coral' : 'glass-sm'}
+          style={{
+            borderRadius: 20, padding: '0.25rem 0.75rem', fontSize: '0.75rem', fontWeight: 500,
+            color: activeAcct === 'all' ? '#F08872' : 'rgba(245,237,232,0.62)',
+            cursor: 'pointer', border: 'none', transition: 'all 0.15s',
+          }}
+          onClick={() => setActiveAcct('all')}
+        >
+          All Accounts
+        </button>
+        {accounts.map(a => (
           <button
-            className={`chip${activeAcct === 'all' ? ' active' : ''}`}
-            onClick={() => setActiveAcct('all')}
+            key={a.id}
+            className={activeAcct === a.id ? 'glass-coral' : 'glass-sm'}
+            style={{
+              borderRadius: 20, padding: '0.25rem 0.75rem', fontSize: '0.75rem', fontWeight: 500,
+              color: activeAcct === a.id ? '#F08872' : 'rgba(245,237,232,0.62)',
+              cursor: 'pointer', border: 'none', transition: 'all 0.15s',
+            }}
+            onClick={() => setActiveAcct(a.id)}
           >
-            All Accounts
+            {a.name}
           </button>
-          {accounts.map(a => (
-            <button
-              key={a.id}
-              className={`chip${activeAcct === a.id ? ' active' : ''}`}
-              onClick={() => setActiveAcct(a.id)}
-            >
-              {a.name}
-            </button>
-          ))}
-        </div>
+        ))}
       </div>
 
       {/* ── Empty state ───────────────────────────────────────────────── */}
       {!hasAnyData ? (
-        <div style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '4rem 2rem',
-          gap: '1rem',
-          color: 'var(--txt-muted)',
-        }}>
+        <div className="glass" style={{ borderRadius: 16, padding: '4rem 2rem', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem' }}>
           <span style={{ fontSize: '2.5rem', opacity: 0.3 }}>☁️</span>
-          <p style={{ fontSize: '0.9rem', textAlign: 'center', maxWidth: 420 }}>
+          <p style={{ fontSize: '0.9rem', textAlign: 'center', maxWidth: 420, color: 'rgba(245,237,232,0.62)' }}>
             No cloud estate data — import an Operations Overview Excel file via Settings → Import
           </p>
         </div>
@@ -653,14 +647,14 @@ export default function CloudEstate() {
           </div>
 
           {/* ── Detail table ────────────────────────────────────────── */}
-          <div className="card" style={{ padding: 0 }}>
-            <div className="section-header" style={{
+          <div className="glass" style={{ borderRadius: 16, overflow: 'hidden' }}>
+            <div style={{
               padding: '1rem 1.25rem',
-              borderBottom: '1px solid var(--border)',
-              marginBottom: 0,
+              borderBottom: '1px solid rgba(255,248,244,0.08)',
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
             }}>
-              <span className="section-title">Estate Detail by Account</span>
-              <span style={{ fontSize: '0.78rem', color: 'var(--txt-muted)' }}>
+              <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#F5EDE8' }}>Estate Detail by Account</span>
+              <span style={{ fontSize: '0.78rem', color: 'rgba(245,237,232,0.62)' }}>
                 {filteredAccounts.length} account{filteredAccounts.length !== 1 ? 's' : ''} · click row to expand
               </span>
             </div>
@@ -676,10 +670,10 @@ export default function CloudEstate() {
                         fontWeight: 600,
                         letterSpacing: '0.05em',
                         textTransform: 'uppercase',
-                        color: 'var(--txt-muted)',
-                        borderBottom: '1px solid var(--border)',
+                        color: 'rgba(245,237,232,0.38)',
+                        borderBottom: '1px solid rgba(255,248,244,0.08)',
                         whiteSpace: 'nowrap',
-                        background: 'var(--surface)',
+                        background: 'rgba(255,248,244,0.04)',
                       }}>
                         {col}
                       </th>

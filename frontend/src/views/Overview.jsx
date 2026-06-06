@@ -25,23 +25,32 @@ ChartJS.register(
 
 // ── Palette ───────────────────────────────────────────────────────────────
 const PALETTE = [
-  '#2e1065', '#4c1d95', '#5b21b6', '#6d28d9',
-  '#7c3aed', '#8b5cf6', '#a78bfa', '#c4b5fd',
+  '#E07055', '#C8893C', '#F08872', '#DCA563',
+  '#A8432A', '#966010', '#F4A58A', '#E8C088',
 ]
 
+const DARK_TOOLTIP = {
+  backgroundColor: 'rgba(14,12,11,0.92)',
+  borderColor: 'rgba(255,248,244,0.12)',
+  borderWidth: 1,
+  titleColor: '#F5EDE8',
+  bodyColor: 'rgba(245,237,232,0.70)',
+  padding: 10,
+  cornerRadius: 8,
+}
 const CHART_BASE = {
-  plugins: { legend: { display: false }, tooltip: { enabled: true } },
+  plugins: { legend: { display: false }, tooltip: { ...DARK_TOOLTIP } },
   responsive: true,
   maintainAspectRatio: false,
 }
 
 // ── KPI card config ───────────────────────────────────────────────────────
 const KPI_CONFIGS = [
-  { key: 'fte',        icon: '👥', iconBg: '#fff0f3', iconColor: '#ff4d6d', label: 'Billable FTE',      route: '/team'        },
-  { key: 'activities', icon: '⚡', iconBg: '#fff4e6', iconColor: '#f97316', label: 'Total Activities',  route: '/activities'  },
-  { key: 'cloud',      icon: '☁️', iconBg: '#edfbf5', iconColor: '#10b981', label: 'Cloud Resources',   route: '/cloud-estate'},
-  { key: 'auto',       icon: '🤖', iconBg: '#f3eeff', iconColor: '#8b5cf6', label: 'Live Automations',  route: '/automation'  },
-  { key: 'rfte',       icon: '📐', iconBg: '#edf4ff', iconColor: '#3b82f6', label: 'Resources / FTE',   route: '/cloud-estate'},
+  { key: 'fte',        icon: '👥', label: 'Billable FTE',      route: '/team'        },
+  { key: 'activities', icon: '⚡', label: 'Total Activities',  route: '/activities'  },
+  { key: 'cloud',      icon: '☁️', label: 'Cloud Resources',   route: '/cloud-estate'},
+  { key: 'auto',       icon: '🤖', label: 'Live Automations',  route: '/automation'  },
+  { key: 'rfte',       icon: '📐', label: 'Resources / FTE',   route: '/cloud-estate'},
 ]
 
 // ── Helpers ───────────────────────────────────────────────────────────────
@@ -90,9 +99,9 @@ function AccountRow({ account, onClick, ticketMap }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
           <div style={{
             width: 34, height: 34, borderRadius: '10px',
-            background: 'linear-gradient(135deg, var(--teal-dim), rgba(139,92,246,.1))',
+            background: 'var(--coral-dim)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: '0.82rem', fontWeight: 700, color: 'var(--teal)', flexShrink: 0,
+            fontSize: '0.82rem', fontWeight: 700, color: 'var(--coral-light)', flexShrink: 0,
           }}>
             {account.name?.[0]?.toUpperCase() || '?'}
           </div>
@@ -112,7 +121,7 @@ function AccountRow({ account, onClick, ticketMap }) {
       </td>
       <td style={{ textAlign: 'right' }}>{account.activities ?? '—'}</td>
       <td style={{ textAlign: 'right' }}>
-        <span style={{ color: 'var(--teal)', fontWeight: 600 }}>{account.automations ?? '—'}</span>
+        <span style={{ color: 'var(--coral)', fontWeight: 600 }}>{account.automations ?? '—'}</span>
       </td>
       <td style={{ textAlign: 'right', color: 'var(--txt-muted)' }}>
         {account.cloud_resources != null ? account.cloud_resources.toLocaleString() : '—'}
@@ -250,26 +259,18 @@ export default function Overview() {
     scales: {
       x: {
         grid: { display: false },
-        ticks: { font: { family: 'Poppins', size: 11 }, color: '#94a3b8' },
+        ticks: { font: { family: 'Inter', size: 11 }, color: 'rgba(245,237,232,0.50)' },
         border: { display: false },
       },
       y: {
-        grid: { color: 'rgba(0,0,0,0.04)', drawBorder: false },
-        ticks: { font: { family: 'Poppins', size: 11 }, color: '#94a3b8' },
+        grid: { color: 'rgba(255,248,244,0.06)', drawBorder: false },
+        ticks: { font: { family: 'Inter', size: 11 }, color: 'rgba(245,237,232,0.50)' },
         border: { display: false },
       },
     },
     plugins: {
       legend: { display: false },
-      tooltip: {
-        backgroundColor: 'rgba(15,23,42,0.9)',
-        titleFont: { family: 'Poppins', size: 12, weight: '600' },
-        bodyFont: { family: 'Poppins', size: 11 },
-        padding: 10,
-        cornerRadius: 8,
-        borderColor: 'rgba(255,255,255,0.1)',
-        borderWidth: 1,
-      },
+      tooltip: { ...DARK_TOOLTIP },
     },
   }
 
@@ -294,6 +295,29 @@ export default function Overview() {
 
   return (
     <div className="page">
+
+      {/* ── Hero ──────────────────────────────────────────────────────────────── */}
+      <div className="hero-glass p-6 mb-2">
+        <div className="orb-coral absolute w-72 h-72 -top-20 -right-12 opacity-50" />
+        <div className="orb-amber absolute w-52 h-52 -bottom-16 left-8 opacity-40" />
+        <div className="relative z-10 flex items-center justify-between flex-wrap gap-4">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-xl glass-coral flex items-center justify-center text-2xl">☁️</div>
+            <div>
+              <h1 className="gradient-text text-3xl font-bold leading-tight">Practice Overview</h1>
+              <p style={{ color: 'var(--txt-muted)' }} className="text-sm mt-1">Cloud Infrastructure Services · Operational Intelligence</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <span className="glass-sm px-3 py-1.5 rounded-full text-xs font-medium" style={{ color: 'var(--txt-muted)' }}>
+              {summaries.length} Account{summaries.length !== 1 ? 's' : ''}
+            </span>
+            <span className="glass-coral px-3 py-1.5 rounded-full text-xs font-medium" style={{ color: 'var(--coral-light)' }}>
+              {billableFTE.toFixed(1)} FTE
+            </span>
+          </div>
+        </div>
+      </div>
 
       {/* ── KPI Row ────────────────────────────────────────────────────── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '1.25rem' }}>
@@ -368,8 +392,8 @@ export default function Overview() {
               <p className="chart-subtitle">Activities in scope per client</p>
             </div>
             <span style={{
-              fontSize: '0.72rem', fontWeight: 600, color: 'var(--teal)',
-              background: 'var(--teal-dim)', padding: '0.2rem 0.6rem', borderRadius: '20px',
+              fontSize: '0.72rem', fontWeight: 600, color: 'var(--coral)',
+              background: 'var(--coral-dim)', padding: '0.2rem 0.6rem', borderRadius: '20px',
             }}>
               {totalActs} total
             </span>
@@ -389,7 +413,7 @@ export default function Overview() {
               <p className="chart-subtitle">Tickets per account per month</p>
             </div>
             {!hasTickets && (
-              <span style={{ fontSize: '0.7rem', color: 'var(--txt-faint)', background: 'var(--surface3)', padding: '0.2rem 0.6rem', borderRadius: '20px' }}>
+              <span style={{ fontSize: '0.7rem', color: 'var(--txt-faint)', background: 'rgba(255,248,244,0.06)', padding: '0.2rem 0.6rem', borderRadius: '20px' }}>
                 No tickets yet
               </span>
             )}
@@ -409,7 +433,7 @@ export default function Overview() {
             <p className="chart-title">Automation Coverage Overview</p>
             <p className="chart-subtitle">Avg scope coverage across all accounts</p>
           </div>
-          <span style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--teal)' }}>{avgScopePct}%</span>
+          <span style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--coral)' }}>{avgScopePct}%</span>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem' }}>
           {summaries.map((acc, i) => {
@@ -455,7 +479,7 @@ export default function Overview() {
           </div>
           <span style={{
             fontSize: '0.72rem', fontWeight: 600, color: 'var(--txt-muted)',
-            background: 'var(--surface3)', padding: '0.2rem 0.7rem', borderRadius: '20px',
+            background: 'rgba(255,248,244,0.08)', padding: '0.2rem 0.7rem', borderRadius: '20px',
           }}>
             {summaries.length} account{summaries.length !== 1 ? 's' : ''}
           </span>

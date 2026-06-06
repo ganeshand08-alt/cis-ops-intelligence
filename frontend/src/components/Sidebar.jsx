@@ -50,8 +50,10 @@ export default function Sidebar() {
       style={{
         width: sidebarOpen ? 'var(--sidebar-w)' : '0',
         minWidth: sidebarOpen ? 'var(--sidebar-w)' : '0',
-        background: '#ffffff',
-        borderRight: '1px solid var(--border)',
+        background: 'rgba(14,12,11,0.85)',
+        backdropFilter: 'blur(24px)',
+        WebkitBackdropFilter: 'blur(24px)',
+        borderRight: '1px solid rgba(255,248,244,0.07)',
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
@@ -60,37 +62,43 @@ export default function Sidebar() {
         height: '100vh',
         position: 'sticky',
         top: 0,
-        boxShadow: '2px 0 12px rgba(0,0,0,0.04)',
+        boxShadow: '4px 0 32px rgba(0,0,0,0.35), inset -1px 0 0 rgba(224,112,85,0.06)',
       }}
     >
-      {/* Logo */}
+      {/* Logo / Branding */}
       <div style={{
         padding: '0 1.25rem',
         height: 'var(--header-h)',
-        display: 'flex', alignItems: 'center', gap: '0.7rem',
-        borderBottom: '1px solid var(--border)', flexShrink: 0,
+        display: 'flex', alignItems: 'center', gap: '0.75rem',
+        borderBottom: '1px solid rgba(255,248,244,0.07)', flexShrink: 0,
       }}>
         <div style={{
           width: 34, height: 34, borderRadius: '10px',
-          background: 'linear-gradient(135deg, #14b8a6 0%, #0e9488 100%)',
+          background: 'linear-gradient(135deg, var(--coral) 0%, var(--amber) 100%)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: '0.78rem', fontWeight: 800, color: '#fff', flexShrink: 0,
-          boxShadow: '0 4px 10px rgba(20,184,166,.35)', letterSpacing: '-0.5px',
+          boxShadow: '0 4px 14px rgba(224,112,85,0.40)',
+          letterSpacing: '-0.5px',
         }}>CI</div>
         <div style={{ overflow: 'hidden' }}>
-          <div style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--txt)', whiteSpace: 'nowrap', letterSpacing: '-0.01em' }}>
+          <div className="gradient-text" style={{
+            fontWeight: 700, fontSize: '0.88rem', whiteSpace: 'nowrap', letterSpacing: '-0.01em',
+          }}>
             CIS Ops Intel
           </div>
-          <div style={{ fontSize: '0.62rem', color: 'var(--txt-faint)', whiteSpace: 'nowrap', fontWeight: 400 }}>
+          <div style={{ fontSize: '0.62rem', color: 'var(--txt-muted)', whiteSpace: 'nowrap', fontWeight: 400, opacity: 0.7 }}>
             UST Cloud Services
           </div>
         </div>
       </div>
 
-      {/* Nav label */}
+      {/* Nav section label */}
       <div style={{ padding: '1.25rem 1.25rem 0.4rem', flexShrink: 0 }}>
-        <span style={{ fontSize: '0.64rem', fontWeight: 600, color: 'var(--txt-faint)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-          Main Menu
+        <span style={{
+          fontSize: '0.62rem', fontWeight: 600, color: 'var(--txt-muted)',
+          textTransform: 'uppercase', letterSpacing: '0.1em', opacity: 0.5,
+        }}>
+          Navigation
         </span>
       </div>
 
@@ -101,24 +109,42 @@ export default function Sidebar() {
             key={item.path}
             to={item.path}
             end={item.path === '/'}
+            className={({ isActive }) =>
+              'flex items-center gap-3 mb-0.5 rounded-xl transition-all duration-150 text-sm font-medium'
+            }
             style={({ isActive }) => ({
-              display: 'flex', alignItems: 'center', gap: '0.65rem',
-              padding: '0.6rem 0.85rem', marginBottom: '0.15rem',
+              textDecoration: 'none',
+              whiteSpace: 'nowrap',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.75rem',
+              padding: '0.55rem 0.75rem 0.55rem 0.65rem',
+              borderRadius: '12px',
+              marginBottom: '0.15rem',
+              background: isActive ? 'var(--coral-dim)' : 'transparent',
+              color: isActive ? 'var(--coral-light)' : 'var(--txt-muted)',
+              borderLeft: isActive ? '2px solid var(--coral)' : '2px solid transparent',
               fontSize: '0.82rem',
               fontWeight: isActive ? 600 : 500,
-              color: isActive ? '#fff' : 'var(--txt-muted)',
-              background: isActive ? 'linear-gradient(135deg, #14b8a6 0%, #0e9488 100%)' : 'transparent',
-              borderRadius: '10px', textDecoration: 'none', transition: 'all 0.15s',
-              whiteSpace: 'nowrap',
-              boxShadow: isActive ? '0 4px 12px rgba(20,184,166,.25)' : 'none',
+              transition: 'all 0.15s',
             })}
             onMouseEnter={(e) => {
-              const active = e.currentTarget.style.background.includes('gradient')
-              if (!active) { e.currentTarget.style.background = 'var(--surface3)'; e.currentTarget.style.color = 'var(--txt)' }
+              const el = e.currentTarget
+              const bg = el.style.background
+              const isActive = bg && (bg.includes('coral-dim') || bg === 'var(--coral-dim)')
+              if (!isActive) {
+                el.style.background = 'rgba(255,248,244,0.06)'
+                el.style.color = 'var(--txt)'
+              }
             }}
             onMouseLeave={(e) => {
-              const active = e.currentTarget.style.background.includes('gradient')
-              if (!active) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--txt-muted)' }
+              const el = e.currentTarget
+              const border = el.style.borderLeft
+              const isActive = border && border.includes('var(--coral)')
+              if (!isActive) {
+                el.style.background = 'transparent'
+                el.style.color = 'var(--txt-muted)'
+              }
             }}
           >
             <span style={{ fontSize: '0.95rem', flexShrink: 0, width: 20, textAlign: 'center' }}>{item.icon}</span>
@@ -130,24 +156,37 @@ export default function Sidebar() {
       {/* Quick import card */}
       <div style={{
         margin: '0 0.75rem 1rem',
-        background: 'linear-gradient(135deg, #f0fdfb 0%, #e6faf8 100%)',
-        border: '1px solid rgba(20,184,166,.2)',
+        background: 'rgba(224,112,85,0.09)',
+        border: '1px solid rgba(224,112,85,0.20)',
         borderRadius: '12px', padding: '1rem', flexShrink: 0,
+        backdropFilter: 'blur(8px)',
       }}>
         <input ref={fileRef} type="file" accept=".xlsx,.xls" style={{ display: 'none' }} onChange={handleFileChange} />
-        <div style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--teal)', marginBottom: '0.5rem' }}>
+        <div style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--coral-light)', marginBottom: '0.5rem', letterSpacing: '0.04em' }}>
           Quick Import
         </div>
         <button
-          className="btn btn-teal"
-          style={{ width: '100%', justifyContent: 'center', fontSize: '0.76rem', padding: '0.4rem 0' }}
+          style={{
+            width: '100%',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem',
+            fontSize: '0.76rem', fontWeight: 600,
+            padding: '0.45rem 0',
+            background: 'linear-gradient(135deg, var(--coral) 0%, var(--amber) 100%)',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '8px',
+            cursor: 'pointer',
+            opacity: 1,
+            boxShadow: '0 2px 10px rgba(224,112,85,0.30)',
+            transition: 'opacity 0.15s',
+          }}
           onClick={() => fileRef.current?.click()}
           disabled={importing}
         >
-          {importing ? 'Importing…' : '📥 Upload Excel'}
+          {importing ? '⏳ Importing…' : '📥 Upload Excel'}
         </button>
         {lastImport && (
-          <p style={{ marginTop: '0.4rem', fontSize: '0.64rem', color: 'var(--txt-faint)', textAlign: 'center' }}>
+          <p style={{ marginTop: '0.4rem', fontSize: '0.62rem', color: 'var(--txt-muted)', textAlign: 'center', opacity: 0.65 }}>
             Last: {lastImport}
           </p>
         )}
