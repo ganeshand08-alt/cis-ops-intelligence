@@ -45,6 +45,9 @@ Desktop.ini
 *.swp
 *.swo
 
+# ── Session handoff docs ──────────────────────────────────────────
+CIS_OpsIntelligence_Handoff_*.md
+
 # ── Secrets (never commit) ────────────────────────────────────────
 *.pem
 *.key
