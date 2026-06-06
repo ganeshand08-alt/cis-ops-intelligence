@@ -1,0 +1,71 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# CIS Ops Intelligence — DEV Environment Compose
+#
+# Runs on DIFFERENT ports than the live (main) instance:
+#   Live:  Frontend → http://localhost:3000  |  Backend → http://localhost:8000
+#   Dev:   Frontend → http://localhost:3001  |  Backend → http://localhost:8001
+#
+# Start:  docker compose -f docker-compose.dev.yml up --build -d
+# Stop:   docker compose -f docker-compose.dev.yml down
+# Logs:   docker compose -f docker-compose.dev.yml logs -f
+# ─────────────────────────────────────────────────────────────────────────────
+
+version: "3.9"
+
+services:
+
+  # ── Backend (FastAPI) ──────────────────────────────────────────────────────
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: cis-ops-backend-dev        # ← different name from live
+    ports:
+      - "8001:8000"                             # ← host:8001 → container:8000
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-sqlite:///./data/cis_ops.db}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3001,http://127.0.0.1:3001}
+      SECRET_KEY: ${SECRET_KEY:-dev-secret-change-in-production}
+      EXCEL_IMPORT_PATH: ${EXCEL_IMPORT_PATH:-./imports}
+    volumes:
+      - ./backend:/app
+      - cis_data_dev:/app/data                 # ← separate data volume
+      - ./imports:/app/imports
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - cis-network-dev
+
+  # ── Frontend (React + nginx) ───────────────────────────────────────────────
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: cis-ops-frontend-dev       # ← different name from live
+    ports:
+      - "3001:3000"                             # ← host:3001 → container:3000
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - cis-network-dev
+
+# ── Volumes ───────────────────────────────────────────────────────────────────
+volumes:
+  cis_data_dev:
+    driver: local
+    name: cis_ops_data_dev                     # ← separate from live data
+
+# ── Networks ──────────────────────────────────────────────────────────────────
+networks:
+  cis-network-dev:
+    driver: bridge
+    name: cis-ops-network-dev                  # ← separate network
