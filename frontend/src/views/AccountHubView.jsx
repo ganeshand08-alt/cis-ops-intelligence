@@ -61,6 +61,83 @@ function KpiMini({ label, value, accent }) {
     }}>
       <span style={{ fontSize: '0.65rem', fontWeight: 600, color: accent || 'var(--teal)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</span>
       <span style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--txt)', fontFamily: 'var(--font-display)' }}>{value ?? '—'}</span>
+
+      {/* Ticket Breakdown */}
+      {tickets.some(t => (t.volume_per_month || 0) > 0) && (
+        <div className='detail-section' style={{ marginBottom: '1rem' }}>
+          <div className='detail-section-header'>
+            <span>Ticket Breakdown</span>
+            <span style={{ fontSize: '0.7rem', background: 'var(--surface3)', color: 'var(--txt-muted)', padding: '0.15rem 0.55rem', borderRadius: 20, fontWeight: 600 }}>
+              {totalTickets.toLocaleString()} / mo
+            </span>
+          </div>
+          <div className='detail-section-body'>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0.5rem', marginBottom: '0.35rem', paddingBottom: '0.35rem', borderBottom: '1px solid var(--border)' }}>
+              <span style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--txt-faint)' }}>Type</span>
+              <span style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--txt-faint)', textAlign: 'right', minWidth: 60 }}>Vol / mo</span>
+              <span style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--txt-faint)', textAlign: 'right', minWidth: 60 }}>Effort hrs</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+              {tickets.filter(t => (t.volume_per_month || 0) > 0).map((t, i) => (
+                <div key={t.ticket_type_id || i} style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0.5rem', alignItems: 'center' }}>
+                  <div>
+                    <span style={{ fontSize: '0.82rem', color: 'var(--txt)', fontWeight: 500 }}>{t.name}</span>
+                    {t.category && (
+                      <span style={{ fontSize: '0.68rem', color: 'var(--txt-faint)', marginLeft: '0.4rem' }}>{t.category}</span>
+                    )}
+                  </div>
+                  <span style={{ fontWeight: 700, color: 'var(--teal)', fontSize: '0.88rem', textAlign: 'right', minWidth: 60 }}>
+                    {(t.volume_per_month || 0).toLocaleString()}
+                  </span>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--txt-muted)', textAlign: 'right', minWidth: 60 }}>
+                    {(t.effort_hrs || 0).toFixed(1)} h
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Automations */}
+      {automations.length > 0 && (
+        <div className='detail-section' style={{ marginBottom: '1rem' }}>
+          <div className='detail-section-header'>
+            <span>Automations</span>
+            <span style={{ fontSize: '0.7rem', background: 'var(--surface3)', color: 'var(--txt-muted)', padding: '0.15rem 0.55rem', borderRadius: 20, fontWeight: 600 }}>
+              {automations.length}
+            </span>
+          </div>
+          <div className='detail-section-body'>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+              {automations.map((a, i) => {
+                const statusColors = {
+                  Live:       { bg: 'rgba(16,185,129,.12)', fg: '#059669' },
+                  'In Build': { bg: 'rgba(251,191,36,.12)', fg: '#d97706' },
+                  Planned:    { bg: 'rgba(99,102,241,.12)', fg: '#4f46e5' },
+                  Retired:    { bg: 'var(--surface3)',      fg: 'var(--txt-muted)' },
+                }
+                const sc = statusColors[a.status] || statusColors.Planned
+                return (
+                  <div key={a.id || i} className='detail-row'>
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: '0.82rem', color: 'var(--txt)' }}>{a.name}</div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--txt-muted)', marginTop: '0.1rem' }}>
+                        {[a.automation_type, a.tool_tech, a.domain].filter(Boolean).join(' \xb7 ')}
+                      </div>
+                    </div>
+                    <span style={{
+                      padding: '0.1rem 0.5rem', borderRadius: 20, fontSize: '0.67rem', fontWeight: 700,
+                      background: sc.bg, color: sc.fg, flexShrink: 0,
+                    }}>{a.status}</span>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   )
 }
@@ -125,6 +202,83 @@ function AccountListPanel({ accounts, selectedId, onSelect, loading }) {
           )
         })}
       </div>
+
+      {/* Ticket Breakdown */}
+      {tickets.some(t => (t.volume_per_month || 0) > 0) && (
+        <div className='detail-section' style={{ marginBottom: '1rem' }}>
+          <div className='detail-section-header'>
+            <span>Ticket Breakdown</span>
+            <span style={{ fontSize: '0.7rem', background: 'var(--surface3)', color: 'var(--txt-muted)', padding: '0.15rem 0.55rem', borderRadius: 20, fontWeight: 600 }}>
+              {totalTickets.toLocaleString()} / mo
+            </span>
+          </div>
+          <div className='detail-section-body'>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0.5rem', marginBottom: '0.35rem', paddingBottom: '0.35rem', borderBottom: '1px solid var(--border)' }}>
+              <span style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--txt-faint)' }}>Type</span>
+              <span style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--txt-faint)', textAlign: 'right', minWidth: 60 }}>Vol / mo</span>
+              <span style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--txt-faint)', textAlign: 'right', minWidth: 60 }}>Effort hrs</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+              {tickets.filter(t => (t.volume_per_month || 0) > 0).map((t, i) => (
+                <div key={t.ticket_type_id || i} style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0.5rem', alignItems: 'center' }}>
+                  <div>
+                    <span style={{ fontSize: '0.82rem', color: 'var(--txt)', fontWeight: 500 }}>{t.name}</span>
+                    {t.category && (
+                      <span style={{ fontSize: '0.68rem', color: 'var(--txt-faint)', marginLeft: '0.4rem' }}>{t.category}</span>
+                    )}
+                  </div>
+                  <span style={{ fontWeight: 700, color: 'var(--teal)', fontSize: '0.88rem', textAlign: 'right', minWidth: 60 }}>
+                    {(t.volume_per_month || 0).toLocaleString()}
+                  </span>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--txt-muted)', textAlign: 'right', minWidth: 60 }}>
+                    {(t.effort_hrs || 0).toFixed(1)} h
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Automations */}
+      {automations.length > 0 && (
+        <div className='detail-section' style={{ marginBottom: '1rem' }}>
+          <div className='detail-section-header'>
+            <span>Automations</span>
+            <span style={{ fontSize: '0.7rem', background: 'var(--surface3)', color: 'var(--txt-muted)', padding: '0.15rem 0.55rem', borderRadius: 20, fontWeight: 600 }}>
+              {automations.length}
+            </span>
+          </div>
+          <div className='detail-section-body'>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+              {automations.map((a, i) => {
+                const statusColors = {
+                  Live:       { bg: 'rgba(16,185,129,.12)', fg: '#059669' },
+                  'In Build': { bg: 'rgba(251,191,36,.12)', fg: '#d97706' },
+                  Planned:    { bg: 'rgba(99,102,241,.12)', fg: '#4f46e5' },
+                  Retired:    { bg: 'var(--surface3)',      fg: 'var(--txt-muted)' },
+                }
+                const sc = statusColors[a.status] || statusColors.Planned
+                return (
+                  <div key={a.id || i} className='detail-row'>
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: '0.82rem', color: 'var(--txt)' }}>{a.name}</div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--txt-muted)', marginTop: '0.1rem' }}>
+                        {[a.automation_type, a.tool_tech, a.domain].filter(Boolean).join(' \xb7 ')}
+                      </div>
+                    </div>
+                    <span style={{
+                      padding: '0.1rem 0.5rem', borderRadius: 20, fontSize: '0.67rem', fontWeight: 700,
+                      background: sc.bg, color: sc.fg, flexShrink: 0,
+                    }}>{a.status}</span>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   )
 }
@@ -259,6 +413,83 @@ function SupportModelCard({ account, editMode, editState, onChange }) {
         </div>
 
       </div>
+
+      {/* Ticket Breakdown */}
+      {tickets.some(t => (t.volume_per_month || 0) > 0) && (
+        <div className='detail-section' style={{ marginBottom: '1rem' }}>
+          <div className='detail-section-header'>
+            <span>Ticket Breakdown</span>
+            <span style={{ fontSize: '0.7rem', background: 'var(--surface3)', color: 'var(--txt-muted)', padding: '0.15rem 0.55rem', borderRadius: 20, fontWeight: 600 }}>
+              {totalTickets.toLocaleString()} / mo
+            </span>
+          </div>
+          <div className='detail-section-body'>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0.5rem', marginBottom: '0.35rem', paddingBottom: '0.35rem', borderBottom: '1px solid var(--border)' }}>
+              <span style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--txt-faint)' }}>Type</span>
+              <span style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--txt-faint)', textAlign: 'right', minWidth: 60 }}>Vol / mo</span>
+              <span style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--txt-faint)', textAlign: 'right', minWidth: 60 }}>Effort hrs</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+              {tickets.filter(t => (t.volume_per_month || 0) > 0).map((t, i) => (
+                <div key={t.ticket_type_id || i} style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0.5rem', alignItems: 'center' }}>
+                  <div>
+                    <span style={{ fontSize: '0.82rem', color: 'var(--txt)', fontWeight: 500 }}>{t.name}</span>
+                    {t.category && (
+                      <span style={{ fontSize: '0.68rem', color: 'var(--txt-faint)', marginLeft: '0.4rem' }}>{t.category}</span>
+                    )}
+                  </div>
+                  <span style={{ fontWeight: 700, color: 'var(--teal)', fontSize: '0.88rem', textAlign: 'right', minWidth: 60 }}>
+                    {(t.volume_per_month || 0).toLocaleString()}
+                  </span>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--txt-muted)', textAlign: 'right', minWidth: 60 }}>
+                    {(t.effort_hrs || 0).toFixed(1)} h
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Automations */}
+      {automations.length > 0 && (
+        <div className='detail-section' style={{ marginBottom: '1rem' }}>
+          <div className='detail-section-header'>
+            <span>Automations</span>
+            <span style={{ fontSize: '0.7rem', background: 'var(--surface3)', color: 'var(--txt-muted)', padding: '0.15rem 0.55rem', borderRadius: 20, fontWeight: 600 }}>
+              {automations.length}
+            </span>
+          </div>
+          <div className='detail-section-body'>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+              {automations.map((a, i) => {
+                const statusColors = {
+                  Live:       { bg: 'rgba(16,185,129,.12)', fg: '#059669' },
+                  'In Build': { bg: 'rgba(251,191,36,.12)', fg: '#d97706' },
+                  Planned:    { bg: 'rgba(99,102,241,.12)', fg: '#4f46e5' },
+                  Retired:    { bg: 'var(--surface3)',      fg: 'var(--txt-muted)' },
+                }
+                const sc = statusColors[a.status] || statusColors.Planned
+                return (
+                  <div key={a.id || i} className='detail-row'>
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: '0.82rem', color: 'var(--txt)' }}>{a.name}</div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--txt-muted)', marginTop: '0.1rem' }}>
+                        {[a.automation_type, a.tool_tech, a.domain].filter(Boolean).join(' \xb7 ')}
+                      </div>
+                    </div>
+                    <span style={{
+                      padding: '0.1rem 0.5rem', borderRadius: 20, fontSize: '0.67rem', fontWeight: 700,
+                      background: sc.bg, color: sc.fg, flexShrink: 0,
+                    }}>{a.status}</span>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   )
 }
@@ -364,7 +595,7 @@ function AccountDetailPanel({ accountId, accountBase }) {
 
   const billableResources = resources.filter(r => !r.is_customer_side)
   const billableFTE       = billableResources.reduce((s, r) => s + (r.allocation_fte || 0), 0)
-  const totalTickets      = tickets.reduce((s, t) => s + (t.volume || 0), 0)
+  const totalTickets      = tickets.reduce((s, t) => s + (t.volume_per_month || 0), 0)
   const estateRows        = (Array.isArray(estate) ? estate : []).filter(e => (e.quantity || 0) > 0).sort((a, b) => b.quantity - a.quantity)
   const actByCategory     = activities.reduce((acc, a) => {
     const cat = a.category_name || 'Other'
@@ -568,6 +799,83 @@ function AccountDetailPanel({ accountId, accountBase }) {
         </div>
       )}
 
+
+      {/* Ticket Breakdown */}
+      {tickets.some(t => (t.volume_per_month || 0) > 0) && (
+        <div className='detail-section' style={{ marginBottom: '1rem' }}>
+          <div className='detail-section-header'>
+            <span>Ticket Breakdown</span>
+            <span style={{ fontSize: '0.7rem', background: 'var(--surface3)', color: 'var(--txt-muted)', padding: '0.15rem 0.55rem', borderRadius: 20, fontWeight: 600 }}>
+              {totalTickets.toLocaleString()} / mo
+            </span>
+          </div>
+          <div className='detail-section-body'>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0.5rem', marginBottom: '0.35rem', paddingBottom: '0.35rem', borderBottom: '1px solid var(--border)' }}>
+              <span style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--txt-faint)' }}>Type</span>
+              <span style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--txt-faint)', textAlign: 'right', minWidth: 60 }}>Vol / mo</span>
+              <span style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--txt-faint)', textAlign: 'right', minWidth: 60 }}>Effort hrs</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+              {tickets.filter(t => (t.volume_per_month || 0) > 0).map((t, i) => (
+                <div key={t.ticket_type_id || i} style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0.5rem', alignItems: 'center' }}>
+                  <div>
+                    <span style={{ fontSize: '0.82rem', color: 'var(--txt)', fontWeight: 500 }}>{t.name}</span>
+                    {t.category && (
+                      <span style={{ fontSize: '0.68rem', color: 'var(--txt-faint)', marginLeft: '0.4rem' }}>{t.category}</span>
+                    )}
+                  </div>
+                  <span style={{ fontWeight: 700, color: 'var(--teal)', fontSize: '0.88rem', textAlign: 'right', minWidth: 60 }}>
+                    {(t.volume_per_month || 0).toLocaleString()}
+                  </span>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--txt-muted)', textAlign: 'right', minWidth: 60 }}>
+                    {(t.effort_hrs || 0).toFixed(1)} h
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Automations */}
+      {automations.length > 0 && (
+        <div className='detail-section' style={{ marginBottom: '1rem' }}>
+          <div className='detail-section-header'>
+            <span>Automations</span>
+            <span style={{ fontSize: '0.7rem', background: 'var(--surface3)', color: 'var(--txt-muted)', padding: '0.15rem 0.55rem', borderRadius: 20, fontWeight: 600 }}>
+              {automations.length}
+            </span>
+          </div>
+          <div className='detail-section-body'>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+              {automations.map((a, i) => {
+                const statusColors = {
+                  Live:       { bg: 'rgba(16,185,129,.12)', fg: '#059669' },
+                  'In Build': { bg: 'rgba(251,191,36,.12)', fg: '#d97706' },
+                  Planned:    { bg: 'rgba(99,102,241,.12)', fg: '#4f46e5' },
+                  Retired:    { bg: 'var(--surface3)',      fg: 'var(--txt-muted)' },
+                }
+                const sc = statusColors[a.status] || statusColors.Planned
+                return (
+                  <div key={a.id || i} className='detail-row'>
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: '0.82rem', color: 'var(--txt)' }}>{a.name}</div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--txt-muted)', marginTop: '0.1rem' }}>
+                        {[a.automation_type, a.tool_tech, a.domain].filter(Boolean).join(' \xb7 ')}
+                      </div>
+                    </div>
+                    <span style={{
+                      padding: '0.1rem 0.5rem', borderRadius: 20, fontSize: '0.67rem', fontWeight: 700,
+                      background: sc.bg, color: sc.fg, flexShrink: 0,
+                    }}>{a.status}</span>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   )
 }
@@ -619,6 +927,83 @@ export default function AccountHubView() {
           accountBase={selectedAccount}
         />
       )}
+
+      {/* Ticket Breakdown */}
+      {tickets.some(t => (t.volume_per_month || 0) > 0) && (
+        <div className='detail-section' style={{ marginBottom: '1rem' }}>
+          <div className='detail-section-header'>
+            <span>Ticket Breakdown</span>
+            <span style={{ fontSize: '0.7rem', background: 'var(--surface3)', color: 'var(--txt-muted)', padding: '0.15rem 0.55rem', borderRadius: 20, fontWeight: 600 }}>
+              {totalTickets.toLocaleString()} / mo
+            </span>
+          </div>
+          <div className='detail-section-body'>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0.5rem', marginBottom: '0.35rem', paddingBottom: '0.35rem', borderBottom: '1px solid var(--border)' }}>
+              <span style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--txt-faint)' }}>Type</span>
+              <span style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--txt-faint)', textAlign: 'right', minWidth: 60 }}>Vol / mo</span>
+              <span style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--txt-faint)', textAlign: 'right', minWidth: 60 }}>Effort hrs</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+              {tickets.filter(t => (t.volume_per_month || 0) > 0).map((t, i) => (
+                <div key={t.ticket_type_id || i} style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0.5rem', alignItems: 'center' }}>
+                  <div>
+                    <span style={{ fontSize: '0.82rem', color: 'var(--txt)', fontWeight: 500 }}>{t.name}</span>
+                    {t.category && (
+                      <span style={{ fontSize: '0.68rem', color: 'var(--txt-faint)', marginLeft: '0.4rem' }}>{t.category}</span>
+                    )}
+                  </div>
+                  <span style={{ fontWeight: 700, color: 'var(--teal)', fontSize: '0.88rem', textAlign: 'right', minWidth: 60 }}>
+                    {(t.volume_per_month || 0).toLocaleString()}
+                  </span>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--txt-muted)', textAlign: 'right', minWidth: 60 }}>
+                    {(t.effort_hrs || 0).toFixed(1)} h
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Automations */}
+      {automations.length > 0 && (
+        <div className='detail-section' style={{ marginBottom: '1rem' }}>
+          <div className='detail-section-header'>
+            <span>Automations</span>
+            <span style={{ fontSize: '0.7rem', background: 'var(--surface3)', color: 'var(--txt-muted)', padding: '0.15rem 0.55rem', borderRadius: 20, fontWeight: 600 }}>
+              {automations.length}
+            </span>
+          </div>
+          <div className='detail-section-body'>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+              {automations.map((a, i) => {
+                const statusColors = {
+                  Live:       { bg: 'rgba(16,185,129,.12)', fg: '#059669' },
+                  'In Build': { bg: 'rgba(251,191,36,.12)', fg: '#d97706' },
+                  Planned:    { bg: 'rgba(99,102,241,.12)', fg: '#4f46e5' },
+                  Retired:    { bg: 'var(--surface3)',      fg: 'var(--txt-muted)' },
+                }
+                const sc = statusColors[a.status] || statusColors.Planned
+                return (
+                  <div key={a.id || i} className='detail-row'>
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: '0.82rem', color: 'var(--txt)' }}>{a.name}</div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--txt-muted)', marginTop: '0.1rem' }}>
+                        {[a.automation_type, a.tool_tech, a.domain].filter(Boolean).join(' \xb7 ')}
+                      </div>
+                    </div>
+                    <span style={{
+                      padding: '0.1rem 0.5rem', borderRadius: 20, fontSize: '0.67rem', fontWeight: 700,
+                      background: sc.bg, color: sc.fg, flexShrink: 0,
+                    }}>{a.status}</span>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   )
 }

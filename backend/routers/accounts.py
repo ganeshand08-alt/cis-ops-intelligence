@@ -88,6 +88,8 @@ class AccountSummary(BaseModel):
     id: int
     name: str
     status: str
+    cloud_primary: str
+    contract_type: Optional[str] = None
     allocated_fte: float
     activities_in_scope: int
     total_cloud_resources: int
@@ -273,6 +275,8 @@ def account_summary(account_id: int, db: Session = Depends(get_db)):
         id=acct.id,
         name=acct.name,
         status=acct.status,
+        cloud_primary=acct.cloud_primary,
+        contract_type=acct.contract_type,
         allocated_fte=float(allocated_fte),
         activities_in_scope=int(activities_in_scope),
         total_cloud_resources=int(total_cloud),
