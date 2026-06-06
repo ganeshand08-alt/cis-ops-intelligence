@@ -1017,7 +1017,7 @@ header {
 
 /* Number input for cloud estate / ticket volumes */
 .num-input {
-  width: 80px;
+  width: 100%;
   text-align: right;
   padding: 0.3rem 0.5rem;
   border: 1px solid var(--border-med);
@@ -1066,9 +1066,12 @@ header {
 .category-card-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0.5rem 0.75rem;
+  gap: 0.3rem;
+  padding: 0.45rem 0.6rem;
   user-select: none;
+  min-width: 0;
+  overflow: hidden;
+  cursor: pointer;
 }
 
 .category-name {
