@@ -58,9 +58,27 @@ def normalize_account_name(name: str) -> str:
 # Public API
 # ---------------------------------------------------------------------------
 
+def _is_simple_account_format(wb) -> bool:
+    """Return True if the workbook uses the simple per-account template format."""
+    return "Account Info" in wb.sheetnames
+
+
+def _is_simple_ticket_format(wb) -> bool:
+    """Return True if the workbook uses the simple per-account ticket format.
+
+    Simple format: first sheet, row 1 col A contains 'account' (case-insensitive).
+    """
+    ws = wb.worksheets[0] if wb.worksheets else None
+    if not ws:
+        return False
+    cell_a1 = _str(_cell(ws, 1, 1)).lower().strip()
+    return "account" in cell_a1
+
+
 def stage_import(file_bytes: bytes, filename: str) -> dict:
     """
     Parse the workbook and store parsed data in memory keyed by import_id.
+    Auto-detects simple per-account format vs. the full multi-sheet format.
     Returns a preview dict (no DB writes).
     """
     import_id = str(uuid.uuid4())
@@ -69,56 +87,59 @@ def stage_import(file_bytes: bytes, filename: str) -> dict:
     parsed = {
         "import_id": import_id,
         "filename": filename,
-        "accounts": [],          # list of {name, status, cloud_primary, contract_type, notes}
-        "activities": [],         # list of {name, category, complexity, scope_by_account: {acct_name: bool}}
-        "resources": [],          # list of {name, band, tenure_years, allocation_fte, primary_skill, secondary_skill, track, is_customer_side, account_name}
-        "cloud_estate": [],       # list of {account_name, resource_type, cloud_layer, quantity}
-        "automations": [],        # list of {name, domain, tool_tech, status, type_name, description}
-        "ticket_data": [],        # list of {account_name, ticket_type_name, volume_per_month, effort_hrs}
+        "accounts": [],
+        "activities": [],
+        "resources": [],
+        "cloud_estate": [],
+        "automations": [],
+        "ticket_data": [],
         "warnings": [],
     }
 
     sheet_names = wb.sheetnames
     logger.info("Workbook sheets: %s", sheet_names)
 
-    # --- Sheet 0: Summary ---
-    try:
-        _parse_summary(wb, parsed, sheet_names)
-    except Exception as e:
-        parsed["warnings"].append(f"Sheet 0 (Summary) parse error: {e}")
-
-    # --- Sheet 1: Activity Matrix ---
-    try:
-        _parse_activity_matrix(wb, parsed, sheet_names)
-    except Exception as e:
-        parsed["warnings"].append(f"Sheet 1 (Activity Matrix) parse error: {e}")
-
-    # --- Sheet 2: Resource Roster ---
-    try:
-        _parse_resource_roster(wb, parsed, sheet_names)
-    except Exception as e:
-        parsed["warnings"].append(f"Sheet 2 (Resource Roster) parse error: {e}")
-
-    # --- Sheet 3: Cloud Estate ---
-    try:
-        _parse_cloud_estate(wb, parsed, sheet_names)
-    except Exception as e:
-        parsed["warnings"].append(f"Sheet 3 (Cloud Estate) parse error: {e}")
-
-    # --- Sheet 4: Automation Catalogue ---
-    try:
-        _parse_automations(wb, parsed, sheet_names)
-    except Exception as e:
-        parsed["warnings"].append(f"Sheet 4 (Automation Catalogue) parse error: {e}")
-
-    # --- Sheet 5: Ticket Data (optional) ---
-    if len(sheet_names) >= 6:
+    if _is_simple_account_format(wb):
+        # ---- Simple per-account template (4 named sheets) ----
+        parsed["warnings"].append("Detected simple per-account template format.")
         try:
-            _parse_ticket_data(wb, parsed, sheet_names)
+            _parse_account_simple(wb, parsed)
         except Exception as e:
-            parsed["warnings"].append(f"Sheet 5 (Ticket Data) parse error: {e}")
+            parsed["warnings"].append(f"Simple account parse error: {e}")
     else:
-        parsed["warnings"].append("Sheet 5 (Ticket Data) not found — ticket data not imported.")
+        # ---- Full multi-sheet overview format ----
+        try:
+            _parse_summary(wb, parsed, sheet_names)
+        except Exception as e:
+            parsed["warnings"].append(f"Sheet 0 (Summary) parse error: {e}")
+
+        try:
+            _parse_activity_matrix(wb, parsed, sheet_names)
+        except Exception as e:
+            parsed["warnings"].append(f"Sheet 1 (Activity Matrix) parse error: {e}")
+
+        try:
+            _parse_resource_roster(wb, parsed, sheet_names)
+        except Exception as e:
+            parsed["warnings"].append(f"Sheet 2 (Resource Roster) parse error: {e}")
+
+        try:
+            _parse_cloud_estate(wb, parsed, sheet_names)
+        except Exception as e:
+            parsed["warnings"].append(f"Sheet 3 (Cloud Estate) parse error: {e}")
+
+        try:
+            _parse_automations(wb, parsed, sheet_names)
+        except Exception as e:
+            parsed["warnings"].append(f"Sheet 4 (Automation Catalogue) parse error: {e}")
+
+        if len(sheet_names) >= 6:
+            try:
+                _parse_ticket_data(wb, parsed, sheet_names)
+            except Exception as e:
+                parsed["warnings"].append(f"Sheet 5 (Ticket Data) parse error: {e}")
+        else:
+            parsed["warnings"].append("Sheet 5 (Ticket Data) not found — ticket data not imported.")
 
     # Build preview
     account_names_found = list({a["name"] for a in parsed["accounts"] if a.get("name")})
@@ -870,8 +891,9 @@ def stage_ticket_import(file_bytes: bytes, filename: str) -> dict:
     """
     Parse a ticket-data-only Excel file and stage it for confirmation.
 
-    Accepts the CIS_Ticket_Data_Template.xlsx format:
-      Row 4 header: Ticket Type | AccountName — Vol/Mo | AccountName — Effort(hrs) | …
+    Accepts two formats:
+      - Simple (new): Row 1 col A = "Account Name", row 3 = column headers
+      - Wide (legacy): Row 4 header: Ticket Type | AccountName — Vol/Mo | AccountName — Effort(hrs) | …
     Returns a preview dict (no DB writes).
     """
     import_id = str(uuid.uuid4())
@@ -886,7 +908,11 @@ def stage_ticket_import(file_bytes: bytes, filename: str) -> dict:
     }
 
     try:
-        _parse_ticket_data(wb, parsed, sheet_names)
+        if _is_simple_ticket_format(wb):
+            parsed["warnings"].append("Detected simple per-account ticket format.")
+            _parse_ticket_simple(wb, parsed)
+        else:
+            _parse_ticket_data(wb, parsed, sheet_names)
     except Exception as e:
         parsed["warnings"].append(f"Ticket data parse error: {e}")
 
@@ -1089,3 +1115,151 @@ def _parse_ticket_data(wb, parsed: dict, sheet_names: list[str]) -> None:
                 "sort_order": sort_idx,
             })
         sort_idx += 1
+
+
+# ---------------------------------------------------------------------------
+# Simple per-account format parsers (generated by /api/export/template/*)
+# ---------------------------------------------------------------------------
+
+def _parse_ticket_simple(wb, parsed: dict) -> None:
+    """Parse the simple per-account ticket template.
+
+    Format:
+      Row 1: Account Name | <account_name>
+      Row 3: Ticket Type | Category | Volume / Month | Effort (hrs)
+      Row 4+: data rows
+    """
+    ws = wb.worksheets[0]
+    account_name = _str(_cell(ws, 1, 2)).strip()
+    if not account_name:
+        parsed["warnings"].append(
+            "Simple ticket format: no account name found in row 1, column B. "
+            "Make sure the file was downloaded from the template and not modified."
+        )
+        return
+
+    max_row = ws.max_row or 200
+    for r in range(4, max_row + 1):
+        tt_name = _str(_cell(ws, r, 1))
+        if not tt_name:
+            continue
+        # Skip hint/note rows
+        if tt_name.lower().startswith(("band option", "status option", "cloud", "contract")):
+            continue
+
+        category_raw = _str(_cell(ws, r, 2)) or "Other"
+        try:
+            volume = float(_cell(ws, r, 3) or 0)
+        except (TypeError, ValueError):
+            volume = 0.0
+        try:
+            effort = float(_cell(ws, r, 4) or 1.0)
+        except (TypeError, ValueError):
+            effort = 1.0
+
+        parsed["ticket_data"].append({
+            "account_name": account_name,
+            "ticket_type_name": tt_name,
+            "category": _valid_enum(category_raw,
+                                    ["Incident", "Change", "Service Request", "Problem", "Other"],
+                                    "Other"),
+            "volume_per_month": volume,
+            "effort_hrs": effort,
+            "sort_order": r - 4,
+        })
+
+
+def _parse_account_simple(wb, parsed: dict) -> None:
+    """Parse the simple per-account operations template (4 named sheets).
+
+    Sheets expected: Account Info, Cloud Estate, Resources, Activity Scope.
+    """
+    # ---- Sheet: Account Info ----
+    ws_ai = wb["Account Info"]
+    account_name = _str(_cell(ws_ai, 2, 1)).strip()
+    if not account_name or account_name.lower().startswith("enter account"):
+        parsed["warnings"].append(
+            "Account Info sheet: no account name found in row 2, column A."
+        )
+        return
+
+    parsed["accounts"].append({
+        "name": account_name,
+        "status": _valid_enum(_str(_cell(ws_ai, 2, 2)), ["Active", "Inactive", "Prospect"], "Active"),
+        "cloud_primary": _valid_enum(_str(_cell(ws_ai, 2, 3)), ["AWS", "Azure", "Both"], "AWS"),
+        "contract_type": _valid_enum(_str(_cell(ws_ai, 2, 4)),
+                                     ["Full Ops", "Build + Ops", "Monitoring Only"], "Full Ops"),
+        "notes": _str(_cell(ws_ai, 2, 5)) or None,
+    })
+
+    # ---- Sheet: Cloud Estate ----
+    if "Cloud Estate" in wb.sheetnames:
+        ws_ce = wb["Cloud Estate"]
+        for r in range(2, (ws_ce.max_row or 100) + 1):
+            rt_name = _str(_cell(ws_ce, r, 1))
+            if not rt_name or rt_name.lower().startswith("cloud option"):
+                continue
+            cloud_raw = _str(_cell(ws_ce, r, 2)) or "AWS"
+            try:
+                qty = int(float(_cell(ws_ce, r, 3) or 0))
+            except (TypeError, ValueError):
+                qty = 0
+            parsed["cloud_estate"].append({
+                "account_name": account_name,
+                "resource_type": rt_name,
+                "cloud_layer": _valid_enum(cloud_raw, ["AWS", "Azure", "GCP"], "AWS"),
+                "quantity": qty,
+            })
+
+    # ---- Sheet: Resources ----
+    if "Resources" in wb.sheetnames:
+        ws_r = wb["Resources"]
+        for r in range(2, (ws_r.max_row or 100) + 1):
+            name = _str(_cell(ws_r, r, 1))
+            if not name or name.lower().startswith(("band option", "is customer")):
+                continue
+            try:
+                fte = float(_cell(ws_r, r, 3) or 1.0)
+            except (TypeError, ValueError):
+                fte = 1.0
+            try:
+                tenure_val = _cell(ws_r, r, 7)
+                tenure = float(tenure_val) if tenure_val is not None and str(tenure_val).strip() else None
+            except (TypeError, ValueError):
+                tenure = None
+            parsed["resources"].append({
+                "account_name": account_name,
+                "name": name,
+                "band": _str(_cell(ws_r, r, 2)) or "Unknown",
+                "allocation_fte": fte,
+                "primary_skill": _str(_cell(ws_r, r, 4)) or "",
+                "secondary_skill": _str(_cell(ws_r, r, 5)) or None,
+                "track": _str(_cell(ws_r, r, 6)) or None,
+                "tenure_years": tenure,
+                "is_customer_side": _is_tick(_cell(ws_r, r, 8)),
+            })
+
+    # ---- Sheet: Activity Scope ----
+    if "Activity Scope" in wb.sheetnames:
+        ws_a = wb["Activity Scope"]
+        for r in range(2, (ws_a.max_row or 500) + 1):
+            act_name = _str(_cell(ws_a, r, 1))
+            if not act_name or act_name.lower().startswith(("complexity option", "in scope")):
+                continue
+            category = _str(_cell(ws_a, r, 2)) or "General"
+            complexity_raw = _str(_cell(ws_a, r, 3)) or "L2"
+            in_scope_raw = _str(_cell(ws_a, r, 4))
+            in_scope = in_scope_raw.strip().lower() in ("yes", "1", "true", "✓", "✔") \
+                if in_scope_raw else False
+
+            existing = next((a for a in parsed["activities"] if a["name"] == act_name), None)
+            if existing:
+                existing["scope_by_account"][account_name] = in_scope
+            else:
+                parsed["activities"].append({
+                    "name": act_name,
+                    "category": category,
+                    "complexity": _valid_enum(complexity_raw, ["L1", "L2", "L3", "SME"], "L2"),
+                    "scope_by_account": {account_name: in_scope},
+                    "sort_order": r - 2,
+                })

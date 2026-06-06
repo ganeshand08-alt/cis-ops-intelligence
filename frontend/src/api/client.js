@@ -77,7 +77,13 @@ export const importExcel      = (formData) => api.post('/import/excel', formData
 export const confirmImport    = (importId) => api.post(`/import/excel/${importId}/confirm`)
 export const getImportHistory = ()         => api.get('/import/history')
 
-// Ticket-data-only import (CIS_Ticket_Data_Template.xlsx)
+// Simple per-account import (Account_<name>.xlsx template)
+export const importAccount        = (formData) => api.post('/import/account', formData, {
+  headers: { 'Content-Type': 'multipart/form-data' }
+})
+export const confirmAccountImport = (importId) => api.post(`/import/account/${importId}/confirm`)
+
+// Ticket-data-only import (simple per-account template)
 export const importTicketData    = (formData) => api.post('/import/ticket-data', formData, {
   headers: { 'Content-Type': 'multipart/form-data' }
 })
@@ -91,6 +97,16 @@ export const updateBandRate = (band, data)    => api.patch(`/band-rates/${band}`
 // Returns a binary blob — caller must pass { responseType: 'blob' } or handle manually
 export const exportExcel = (params) => api.get('/export/excel', {
   params,
+  responseType: 'blob',
+})
+
+// Template downloads — both return binary blobs
+export const downloadTicketTemplate  = (accountId) => api.get('/export/template/tickets', {
+  params: accountId ? { account_id: accountId } : {},
+  responseType: 'blob',
+})
+export const downloadAccountTemplate = (accountId) => api.get('/export/template/account', {
+  params: accountId ? { account_id: accountId } : {},
   responseType: 'blob',
 })
 

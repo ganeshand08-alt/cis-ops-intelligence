@@ -6,11 +6,15 @@ import {
   getImportHistory,
   importExcel,
   confirmImport,
+  importAccount,
+  confirmAccountImport,
   importTicketData,
   confirmTicketImport,
   getBandRates,
   updateBandRate,
   exportExcel,
+  downloadTicketTemplate,
+  downloadAccountTemplate,
   getAccounts,
 } from '../api/client.js'
 import useStore from '../store/useStore.js'
@@ -300,6 +304,87 @@ export default function Settings() {
     } finally { setTicketConfirming(false) }
   }
 
+  // ── Per-account import state ────────────────────────────────
+  const [acctDragActive, setAcctDragActive]     = useState(false)
+  const [acctUploading, setAcctUploading]       = useState(false)
+  const [acctPreviewData, setAcctPreviewData]   = useState(null)
+  const [acctPreviewOpen, setAcctPreviewOpen]   = useState(false)
+  const [acctConfirming, setAcctConfirming]     = useState(false)
+  const acctFileRef = useRef(null)
+
+  // ── Template download state ──────────────────────────────────
+  const [tplAccountId, setTplAccountId]         = useState('')
+  const [tplAccounts, setTplAccounts]           = useState([])
+  const [tplAccountsLoaded, setTplAccountsLoaded] = useState(false)
+  const [dlTicket, setDlTicket]                 = useState(false)
+  const [dlAccount, setDlAccount]               = useState(false)
+
+  const loadTplAccounts = useCallback(async () => {
+    if (tplAccountsLoaded) return
+    try {
+      const res = await getAccounts()
+      setTplAccounts(res.data || [])
+      setTplAccountsLoaded(true)
+    } catch {}
+  }, [tplAccountsLoaded])
+
+  useEffect(() => {
+    if (activeTab === 'Import') loadTplAccounts()
+  }, [activeTab, loadTplAccounts])
+
+  const handleDownloadTicketTpl = async () => {
+    setDlTicket(true)
+    try {
+      const acctId = tplAccountId ? parseInt(tplAccountId) : null
+      const res = await downloadTicketTemplate(acctId)
+      const acctName = tplAccounts.find((a) => a.id === acctId)?.name || 'Template'
+      downloadBlob(res.data, `Ticket_Data_${acctName.replace(/ /g, '_')}.xlsx`)
+    } catch (err) {
+      showToast(`Download failed: ${err.message}`, 'error')
+    } finally { setDlTicket(false) }
+  }
+
+  const handleDownloadAccountTpl = async () => {
+    setDlAccount(true)
+    try {
+      const acctId = tplAccountId ? parseInt(tplAccountId) : null
+      const res = await downloadAccountTemplate(acctId)
+      const acctName = tplAccounts.find((a) => a.id === acctId)?.name || 'New_Account'
+      downloadBlob(res.data, `Account_${acctName.replace(/ /g, '_')}.xlsx`)
+    } catch (err) {
+      showToast(`Download failed: ${err.message}`, 'error')
+    } finally { setDlAccount(false) }
+  }
+
+  const handleAcctDrop = async (files) => {
+    if (!files || files.length === 0) return
+    const file = files[0]
+    if (!file.name.endsWith('.xlsx') && !file.name.endsWith('.xls')) {
+      showToast('Please upload an Excel file (.xlsx)', 'warning'); return
+    }
+    setAcctUploading(true)
+    try {
+      const fd = new FormData(); fd.append('file', file)
+      const res = await importAccount(fd)
+      setAcctPreviewData(res.data); setAcctPreviewOpen(true)
+    } catch (err) {
+      showToast(`Upload failed: ${err.message}`, 'error')
+    } finally { setAcctUploading(false) }
+  }
+
+  const handleConfirmAcctImport = async () => {
+    if (!acctPreviewData?.import_id) { showToast('No import ID', 'error'); return }
+    setAcctConfirming(true)
+    try {
+      await confirmAccountImport(acctPreviewData.import_id)
+      showToast('Account data imported successfully', 'success')
+      setAcctPreviewOpen(false); setAcctPreviewData(null)
+      loadHistory()
+    } catch (err) {
+      showToast(`Confirm failed: ${err.message}`, 'error')
+    } finally { setAcctConfirming(false) }
+  }
+
   // drag helpers (reusable)
   const makeDrag = (setActive) => ({
     onDragOver:  (e) => { e.preventDefault(); setActive(true) },
@@ -308,6 +393,7 @@ export default function Settings() {
   })
   const mainDrag   = makeDrag(setDragActive)
   const ticketDrag = makeDrag(setTicketDragActive)
+  const acctDrag   = makeDrag(setAcctDragActive)
 
   const importHistoryColumns = [
     { key: 'filename',    label: 'Filename',  sortable: true },
@@ -690,124 +776,101 @@ export default function Settings() {
          ════════════════════════════════════════════════════════ */}
       {activeTab === 'Import' && (
         <div>
-          {/* Two upload cards side by side */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem', marginBottom: '1.5rem' }}>
 
-            {/* ── Card 1: Operations Overview ── */}
+          {/* Step 1: Download Templates */}
+          <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '12px', padding: '1.25rem', marginBottom: '1.25rem' }}>
+            <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--txt)', marginBottom: '0.75rem' }}>
+              Step 1 — Download a Template
+            </div>
+            <p style={{ fontSize: '0.8rem', color: 'var(--txt-muted)', marginBottom: '0.9rem', lineHeight: 1.55 }}>
+              Select an existing account to download a pre-filled template, or leave blank for a blank template. Fill in your data, then upload below.
+            </p>
+            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+              <select
+                value={tplAccountId}
+                onChange={(e) => setTplAccountId(e.target.value)}
+                style={{
+                  background: 'var(--surface2)', border: '1px solid var(--border)',
+                  borderRadius: '6px', padding: '0.4rem 0.75rem',
+                  color: 'var(--txt)', fontSize: '0.84rem', minWidth: '180px',
+                }}
+              >
+                <option value="">— Blank template —</option>
+                {tplAccounts.map((a) => (
+                  <option key={a.id} value={a.id}>{a.name}</option>
+                ))}
+              </select>
+              <button className="btn btn-ghost" style={{ fontSize: '0.83rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+                onClick={handleDownloadTicketTpl} disabled={dlTicket}>
+                {dlTicket ? '…' : '⬇'} Ticket Data Template
+              </button>
+              <button className="btn btn-ghost" style={{ fontSize: '0.83rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+                onClick={handleDownloadAccountTpl} disabled={dlAccount}>
+                {dlAccount ? '…' : '⬇'} Account / Cloud Estate Template
+              </button>
+            </div>
+            <div style={{ marginTop: '0.6rem', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+              <span style={{ fontSize: '0.72rem', color: 'var(--txt-faint)' }}>
+                Ticket template — 4 columns: Ticket Type | Category | Volume/Month | Effort (hrs)
+              </span>
+              <span style={{ fontSize: '0.72rem', color: 'var(--txt-faint)' }}>
+                Account template — 4 sheets: Account Info | Cloud Estate | Resources | Activity Scope
+              </span>
+            </div>
+          </div>
+
+          {/* Step 2: Upload cards */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1.25rem', marginBottom: '1.5rem' }}>
+
+            {/* Card 1: Account / Cloud Estate */}
             <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '12px', padding: '1.25rem' }}>
               <div style={{ marginBottom: '0.75rem' }}>
-                <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--txt)', marginBottom: '0.2rem' }}>
-                  📊 Operations Overview File
+                <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--txt)', marginBottom: '0.2rem' }}>
+                  Account / Cloud Estate
                 </div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--txt-muted)' }}>
-                  CIS_Operations_Overview.xlsx — 5 sheets (Summary, Activities, Resources, Cloud Estate, Automations). Upload per-account files individually or the full overview at once.
+                <div style={{ fontSize: '0.72rem', color: 'var(--txt-muted)' }}>
+                  Upload Account_&lt;name&gt;.xlsx — creates or updates account, cloud estate, resources and activity scope.
                 </div>
               </div>
-
-              {/* Batch file queue */}
-              {batchFiles.length > 0 ? (
-                <div>
-                  <div style={sectionTitle}>Files queued ({batchFiles.length})</div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginBottom: '0.75rem', maxHeight: '180px', overflowY: 'auto' }}>
-                    {batchFiles.map((item, idx) => (
-                      <div key={idx} style={{
-                        display: 'flex', alignItems: 'center', gap: '0.5rem',
-                        padding: '0.35rem 0.6rem', borderRadius: '6px',
-                        background: item.status === 'done' ? 'rgba(19,168,158,0.08)'
-                          : item.status === 'error' ? 'rgba(239,68,68,0.08)'
-                          : item.status === 'uploading' ? 'rgba(245,158,11,0.08)'
-                          : 'var(--surface2)',
-                        border: '1px solid',
-                        borderColor: item.status === 'done' ? 'rgba(19,168,158,0.25)'
-                          : item.status === 'error' ? 'rgba(239,68,68,0.25)'
-                          : item.status === 'uploading' ? 'rgba(245,158,11,0.25)'
-                          : 'var(--border)',
-                      }}>
-                        <span style={{ fontSize: '0.75rem' }}>
-                          {item.status === 'done' ? '✅' : item.status === 'error' ? '❌' : item.status === 'uploading' ? '⏳' : '📎'}
-                        </span>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--txt)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {item.file.name}
-                        </span>
-                        {item.result && item.status === 'done' && (
-                          <span style={{ fontSize: '0.68rem', color: 'var(--teal)' }}>
-                            {item.result.resources_created + item.result.resources_updated || 0} resources
-                          </span>
-                        )}
-                        {item.result?.error && (
-                          <span style={{ fontSize: '0.68rem', color: 'var(--red, #ef4444)', maxWidth: '120px', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            {item.result.error}
-                          </span>
-                        )}
-                      </div>
-                    ))}
+              <div
+                className={`drop-zone${acctDragActive ? ' drop-zone-active' : ''}`}
+                style={{ padding: '1.25rem 1rem', minHeight: '90px' }}
+                onDragOver={acctDrag.onDragOver}
+                onDragLeave={acctDrag.onDragLeave}
+                onDrop={(e) => acctDrag.onDrop(e, handleAcctDrop)}
+                onClick={() => acctFileRef.current?.click()}
+              >
+                <input ref={acctFileRef} type="file" accept=".xlsx,.xls"
+                  style={{ display: 'none' }}
+                  onChange={(e) => handleAcctDrop(e.target.files)} />
+                {acctUploading ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
+                    <div style={{ width: '22px', height: '22px', border: '3px solid var(--border)', borderTop: '3px solid var(--teal)', borderRadius: '50%', animation: 'spin 0.75s linear infinite' }} />
+                    <span style={{ color: 'var(--txt-muted)', fontSize: '0.8rem' }}>Uploading…</span>
                   </div>
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
-                    <button className="btn btn-teal" style={{ flex: 1, fontSize: '0.82rem' }}
-                      onClick={runBatchImport}
-                      disabled={batchRunning || batchFiles.every((f) => f.status !== 'pending')}>
-                      {batchRunning ? 'Importing…' : `Import All (${batchFiles.filter(f => f.status === 'pending').length} pending)`}
-                    </button>
-                    <button className="btn btn-ghost" style={{ fontSize: '0.82rem' }} onClick={clearBatch} disabled={batchRunning}>
-                      Clear
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <div
-                    className={`drop-zone${dragActive ? ' drop-zone-active' : ''}`}
-                    style={{ padding: '1.25rem 1rem', minHeight: '100px' }}
-                    onDragOver={mainDrag.onDragOver}
-                    onDragLeave={mainDrag.onDragLeave}
-                    onDrop={(e) => mainDrag.onDrop(e, handleFileDrop)}
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    <input ref={fileInputRef} type="file" accept=".xlsx,.xls" multiple
-                      style={{ display: 'none' }}
-                      onChange={(e) => handleFileDrop(e.target.files)} />
-                    {uploading ? (
-                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
-                        <div style={{ width: '24px', height: '24px', border: '3px solid var(--border)', borderTop: '3px solid var(--teal)', borderRadius: '50%', animation: 'spin 0.75s linear infinite' }} />
-                        <span style={{ color: 'var(--txt-muted)', fontSize: '0.8rem' }}>Uploading…</span>
-                      </div>
-                    ) : (
-                      <>
-                        <div style={{ fontSize: '1.5rem', marginBottom: '0.3rem' }}>📎</div>
-                        <div style={{ fontWeight: 600, color: 'var(--txt)', fontSize: '0.85rem', marginBottom: '0.2rem' }}>
-                          Drop file(s) here or click to browse
-                        </div>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--txt-muted)' }}>
-                          1 file → preview then confirm • Multiple files → batch auto-import
-                        </div>
-                      </>
-                    )}
-                  </div>
-                  <button className="btn btn-ghost" style={{ width: '100%', marginTop: '0.5rem', fontSize: '0.78rem' }}
-                    onClick={() => { batchFileInputRef.current?.click() }}>
-                    <input ref={batchFileInputRef} type="file" accept=".xlsx,.xls" multiple
-                      style={{ display: 'none' }}
-                      onChange={(e) => handleFileDrop(e.target.files)} />
-                    📂 Select multiple account files for batch import
-                  </button>
-                </>
-              )}
+                ) : (
+                  <>
+                    <div style={{ fontSize: '1.3rem', marginBottom: '0.25rem' }}>🏢</div>
+                    <div style={{ fontWeight: 600, color: 'var(--txt)', fontSize: '0.82rem', marginBottom: '0.15rem' }}>Drop file or click to browse</div>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--txt-muted)' }}>One file per account</div>
+                  </>
+                )}
+              </div>
             </div>
 
-            {/* ── Card 2: Ticket Data ── */}
+            {/* Card 2: Ticket Data */}
             <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '12px', padding: '1.25rem' }}>
               <div style={{ marginBottom: '0.75rem' }}>
-                <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--txt)', marginBottom: '0.2rem' }}>
-                  🎫 Ticket Data File
+                <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--txt)', marginBottom: '0.2rem' }}>
+                  Ticket Data
                 </div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--txt-muted)' }}>
-                  CIS_Ticket_Data_Template.xlsx — columns: Ticket Type | AccountName — Vol/Mo | AccountName — Effort(hrs). Accounts must already exist in DB.
+                <div style={{ fontSize: '0.72rem', color: 'var(--txt-muted)' }}>
+                  Upload Ticket_Data_&lt;name&gt;.xlsx — upserts volume/month and effort hrs per ticket type. Account must exist first.
                 </div>
               </div>
-
               <div
                 className={`drop-zone${ticketDragActive ? ' drop-zone-active' : ''}`}
-                style={{ padding: '1.25rem 1rem', minHeight: '100px' }}
+                style={{ padding: '1.25rem 1rem', minHeight: '90px' }}
                 onDragOver={ticketDrag.onDragOver}
                 onDragLeave={ticketDrag.onDragLeave}
                 onDrop={(e) => ticketDrag.onDrop(e, handleTicketDrop)}
@@ -818,21 +881,84 @@ export default function Settings() {
                   onChange={(e) => handleTicketDrop(e.target.files)} />
                 {ticketUploading ? (
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
-                    <div style={{ width: '24px', height: '24px', border: '3px solid var(--border)', borderTop: '3px solid var(--teal)', borderRadius: '50%', animation: 'spin 0.75s linear infinite' }} />
+                    <div style={{ width: '22px', height: '22px', border: '3px solid var(--border)', borderTop: '3px solid var(--teal)', borderRadius: '50%', animation: 'spin 0.75s linear infinite' }} />
                     <span style={{ color: 'var(--txt-muted)', fontSize: '0.8rem' }}>Uploading…</span>
                   </div>
                 ) : (
                   <>
-                    <div style={{ fontSize: '1.5rem', marginBottom: '0.3rem' }}>🎫</div>
-                    <div style={{ fontWeight: 600, color: 'var(--txt)', fontSize: '0.85rem', marginBottom: '0.2rem' }}>
-                      Drop ticket data file here or click to browse
-                    </div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--txt-muted)' }}>
-                      Upserts vol/mo and effort hrs per account per ticket type
-                    </div>
+                    <div style={{ fontSize: '1.3rem', marginBottom: '0.25rem' }}>🎫</div>
+                    <div style={{ fontWeight: 600, color: 'var(--txt)', fontSize: '0.82rem', marginBottom: '0.15rem' }}>Drop file or click to browse</div>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--txt-muted)' }}>One file per account</div>
                   </>
                 )}
               </div>
+            </div>
+
+            {/* Card 3: Full Overview / Batch */}
+            <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '12px', padding: '1.25rem' }}>
+              <div style={{ marginBottom: '0.75rem' }}>
+                <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--txt)', marginBottom: '0.2rem' }}>
+                  Full Overview File
+                </div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--txt-muted)' }}>
+                  Advanced — multi-sheet workbook exported from this app. Drop multiple files for batch import.
+                </div>
+              </div>
+              {batchFiles.length > 0 ? (
+                <div>
+                  <div style={{ ...sectionTitle, marginBottom: '0.4rem' }}>Files queued ({batchFiles.length})</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', marginBottom: '0.6rem', maxHeight: '130px', overflowY: 'auto' }}>
+                    {batchFiles.map((item, idx) => (
+                      <div key={idx} style={{
+                        display: 'flex', alignItems: 'center', gap: '0.4rem',
+                        padding: '0.25rem 0.5rem', borderRadius: '5px', fontSize: '0.72rem',
+                        background: item.status === 'done' ? 'rgba(19,168,158,0.08)'
+                          : item.status === 'error' ? 'rgba(239,68,68,0.08)'
+                          : item.status === 'uploading' ? 'rgba(245,158,11,0.08)'
+                          : 'var(--surface2)',
+                        border: '1px solid var(--border)',
+                      }}>
+                        <span>{item.status === 'done' ? '✅' : item.status === 'error' ? '❌' : item.status === 'uploading' ? '⏳' : '📎'}</span>
+                        <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--txt)' }}>{item.file.name}</span>
+                        {item.result?.error && <span style={{ color: '#ef4444', maxWidth: '90px', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.result.error}</span>}
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.4rem' }}>
+                    <button className="btn btn-teal" style={{ flex: 1, fontSize: '0.78rem' }}
+                      onClick={runBatchImport}
+                      disabled={batchRunning || batchFiles.every((f) => f.status !== 'pending')}>
+                      {batchRunning ? 'Importing…' : `Import All (${batchFiles.filter(f => f.status === 'pending').length})`}
+                    </button>
+                    <button className="btn btn-ghost" style={{ fontSize: '0.78rem' }} onClick={clearBatch} disabled={batchRunning}>Clear</button>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  className={`drop-zone${dragActive ? ' drop-zone-active' : ''}`}
+                  style={{ padding: '1.25rem 1rem', minHeight: '90px' }}
+                  onDragOver={mainDrag.onDragOver}
+                  onDragLeave={mainDrag.onDragLeave}
+                  onDrop={(e) => mainDrag.onDrop(e, handleFileDrop)}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <input ref={fileInputRef} type="file" accept=".xlsx,.xls" multiple
+                    style={{ display: 'none' }}
+                    onChange={(e) => handleFileDrop(e.target.files)} />
+                  {uploading ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
+                      <div style={{ width: '22px', height: '22px', border: '3px solid var(--border)', borderTop: '3px solid var(--teal)', borderRadius: '50%', animation: 'spin 0.75s linear infinite' }} />
+                      <span style={{ color: 'var(--txt-muted)', fontSize: '0.8rem' }}>Uploading…</span>
+                    </div>
+                  ) : (
+                    <>
+                      <div style={{ fontSize: '1.3rem', marginBottom: '0.25rem' }}>📎</div>
+                      <div style={{ fontWeight: 600, color: 'var(--txt)', fontSize: '0.82rem', marginBottom: '0.15rem' }}>Drop file(s) or click to browse</div>
+                      <div style={{ fontSize: '0.7rem', color: 'var(--txt-muted)' }}>1 file → preview • Multiple → batch auto-import</div>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -853,6 +979,8 @@ export default function Settings() {
             )}
           </div>
         </div>
+      )}
+
       )}
 
       {/* ════════════════════════════════════════════════════════
@@ -1013,6 +1141,53 @@ export default function Settings() {
             <div className="divider" />
             <p style={{ fontSize: '0.78rem', color: 'var(--txt-faint)' }}>
               Review above, then confirm to write to the database. All rows are upserted — existing data for these accounts will be updated.
+            </p>
+          </div>
+        )}
+      </Modal>
+
+      {/* Per-account import preview */}
+      <Modal
+        isOpen={acctPreviewOpen}
+        onClose={() => { setAcctPreviewOpen(false); setAcctPreviewData(null) }}
+        title="Account Import Preview"
+        width="520px"
+        footer={
+          <>
+            <button className="btn" onClick={() => { setAcctPreviewOpen(false); setAcctPreviewData(null) }}>Cancel</button>
+            <button className="btn btn-teal" onClick={handleConfirmAcctImport} disabled={acctConfirming || !acctPreviewData?.can_commit}>
+              {acctConfirming ? 'Importing…' : 'Confirm Import'}
+            </button>
+          </>
+        }
+      >
+        {acctPreviewData && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            {acctPreviewData.accounts_found?.length > 0 && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem' }}>
+                <span style={{ color: 'var(--green)', fontWeight: 700 }}>✓</span>
+                <span>Account detected: <strong>{acctPreviewData.accounts_found.join(', ')}</strong></span>
+              </div>
+            )}
+            {[
+              ['Activities', acctPreviewData.activities_total],
+              ['Resources', acctPreviewData.resources_total],
+              ['Cloud estate rows', acctPreviewData.cloud_estate_rows],
+              ['Ticket data rows', acctPreviewData.ticket_data_rows],
+            ].filter(([, v]) => v).map(([label, v]) => (
+              <div key={label} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem' }}>
+                <span style={{ color: 'var(--teal)', fontWeight: 700 }}>•</span>
+                <span>{v} {label}</span>
+              </div>
+            ))}
+            {acctPreviewData.warnings?.filter(w => !w.startsWith('Detected simple')).map((w, i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.82rem', color: 'var(--amber)' }}>
+                <span>⚠</span><span>{w}</span>
+              </div>
+            ))}
+            <div className="divider" />
+            <p style={{ fontSize: '0.78rem', color: 'var(--txt-faint)' }}>
+              All rows are upserted — existing data for this account will be updated.
             </p>
           </div>
         )}
