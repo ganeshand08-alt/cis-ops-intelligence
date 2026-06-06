@@ -49,6 +49,7 @@ export default function TicketIntelligence() {
   const [loading, setLoading]           = useState(true)
   const [saving, setSaving]             = useState(false)
   const [error, setError]               = useState(null)
+  const [ticketTypeIds, setTicketTypeIds]  = useState({})
 
   const isDirty = Object.keys(dirtyData).length > 0
 
@@ -65,6 +66,7 @@ export default function TicketIntelligence() {
       )
 
       const grid = {}
+      const typeIdMap = {}
       accs.forEach((acc, i) => {
         const result = ticketResults[i]
         grid[acc.id] = {}
@@ -72,15 +74,17 @@ export default function TicketIntelligence() {
         if (result.status === 'fulfilled') {
           const rows = result.value.data || []
           rows.forEach((row) => {
-            if (TICKET_TYPES.includes(row.ticket_type)) {
-              grid[acc.id][row.ticket_type] = {
-                volume: row.volume || 0,
+            if (row.ticket_type_id) typeIdMap[row.name] = row.ticket_type_id
+            if (TICKET_TYPES.includes(row.name)) {
+              grid[acc.id][row.name] = {
+                volume: row.volume_per_month || 0,
                 effort_hrs: row.effort_hrs || 0
               }
             }
           })
         }
       })
+      setTicketTypeIds(typeIdMap)
       setGridData(grid)
       setDirtyData({})
     } catch (err) {
@@ -128,8 +132,8 @@ export default function TicketIntelligence() {
           }
         })
         const payload = TICKET_TYPES.map((t) => ({
-          ticket_type: t,
-          volume: merged[t].volume,
+          ticket_type_id: ticketTypeIds[t],
+          volume_per_month: merged[t].volume,
           effort_hrs: merged[t].effort_hrs
         }))
         return updateTickets(accountId, payload)
