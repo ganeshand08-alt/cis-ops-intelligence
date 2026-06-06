@@ -87,4 +87,11 @@ if not os.path.exists(_frontend_dist):
     _frontend_dist = os.path.join(_base, "..", "frontend", "dist")  # dev fallback
 
 if os.path.exists(_frontend_dist):
-    app.mount("/", StaticFiles(directory=_frontend_dist, html=True), name="frontend")
+    from fastapi.responses import FileResponse as _FileResponse
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def _serve_spa(full_path: str = ""):
+        f = os.path.join(_frontend_dist, full_path)
+        if os.path.isfile(f):
+            return _FileResponse(f)
+        return _FileResponse(os.path.join(_frontend_dist, "index.html"))
