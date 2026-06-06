@@ -26,6 +26,7 @@ api.interceptors.response.use(
 export const getAccounts       = ()           => api.get('/accounts')
 export const createAccount     = (data)       => api.post('/accounts', data)
 export const updateAccount     = (id, data)   => api.patch(`/accounts/${id}`, data)
+export const getAccount        = (id)         => api.get(`/accounts/${id}`)
 export const getAccountSummary = (id)         => api.get(`/accounts/${id}/summary`)
 
 // ── Activities ───────────────────────────────────────────────

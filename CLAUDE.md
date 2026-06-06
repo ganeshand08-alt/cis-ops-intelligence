@@ -186,6 +186,23 @@ Import is 2-step: `POST /api/import/excel` (stages + returns preview) → `POST 
 
 ---
 
+## Post-Push Deployment Check (MANDATORY)
+
+After every `git push` to `main`, immediately monitor the GitHub Actions deployment and confirm it succeeds before reporting the task as done.
+
+```bash
+# Get the latest run ID and watch it to completion
+gh run list --limit 1
+gh run watch <run-id>
+```
+
+- If the run **succeeds**: confirm to the user that the deploy is live.
+- If the run **fails**: fetch the logs (`gh run view <run-id> --log-failed`), diagnose the failure, fix it, and push again.
+
+Do not skip this check. Do not mark a task complete until the Cloud Run deployment is confirmed green.
+
+---
+
 ## Remaining Roadmap
 
 1. **PDF export** — professional compact layout, colour-preserved, header/footer

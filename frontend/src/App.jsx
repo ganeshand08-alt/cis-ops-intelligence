@@ -10,6 +10,7 @@ import ContractEstimator from './views/ContractEstimator.jsx'
 import Settings from './views/Settings.jsx'
 import AccountDetail from './views/AccountDetail.jsx'
 import CloudEstate from './views/CloudEstate.jsx'
+import AccountHubView from './views/AccountHubView.jsx'
 
 export default function App() {
   return (
@@ -25,6 +26,7 @@ export default function App() {
           <Route path="estimator" element={<ContractEstimator />} />
           <Route path="settings" element={<Settings />} />
           <Route path="accounts/:id" element={<AccountDetail />} />
+          <Route path="accounts-hub" element={<AccountHubView />} />
         </Route>
       </Routes>
     </BrowserRouter>

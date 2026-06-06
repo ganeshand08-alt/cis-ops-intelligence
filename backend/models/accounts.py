@@ -3,7 +3,7 @@ models/accounts.py — Account master table.
 """
 
 from typing import Optional, List, TYPE_CHECKING
-from sqlalchemy import String, Text, Enum
+from sqlalchemy import String, Text, Enum, Boolean, Float, Integer
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base, TimestampMixin
@@ -36,6 +36,16 @@ class Account(Base, TimestampMixin):
         nullable=False,
     )
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    # Support model fields
+    support_model: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    noc_in_scope: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
+    has_project_activities: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
+    team_model: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    monthly_revenue: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    end_user_entities: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    aws_account_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    azure_account_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
     # Relationships
     resources: Mapped[List["Resource"]] = relationship(

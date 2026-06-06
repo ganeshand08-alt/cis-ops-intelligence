@@ -236,6 +236,74 @@ export default function AccountDetail() {
         </div>
       </div>
 
+      {/* ── Support Model Strip ───────────────────────────────────────── */}
+      {(account.support_model || account.noc_in_scope != null || account.has_project_activities != null ||
+        account.team_model || account.monthly_revenue != null || account.end_user_entities != null) && (
+        <div style={{
+          background: 'var(--surface)',
+          border: '1px solid var(--border)',
+          borderRadius: 'var(--radius)',
+          padding: '1rem 1.25rem',
+          marginBottom: '1.25rem',
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: '1.5rem',
+          alignItems: 'center',
+        }}>
+          <div style={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--txt-faint)', marginRight: '0.5rem' }}>Support Model</div>
+          {account.support_model && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
+              <span style={{ fontSize: '0.65rem', color: 'var(--txt-faint)', fontWeight: 500 }}>Coverage</span>
+              <span style={{
+                padding: '0.15rem 0.6rem', borderRadius: 20, fontSize: '0.75rem', fontWeight: 700,
+                background: account.support_model === '24x7' ? 'rgba(239,68,68,.12)' : 'rgba(59,130,246,.12)',
+                color: account.support_model === '24x7' ? '#dc2626' : '#2563eb',
+              }}>{account.support_model}</span>
+            </div>
+          )}
+          {account.noc_in_scope != null && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
+              <span style={{ fontSize: '0.65rem', color: 'var(--txt-faint)', fontWeight: 500 }}>NOC</span>
+              <span style={{
+                padding: '0.15rem 0.6rem', borderRadius: 20, fontSize: '0.75rem', fontWeight: 600,
+                background: account.noc_in_scope ? 'rgba(20,184,166,.12)' : 'var(--surface3)',
+                color: account.noc_in_scope ? 'var(--teal)' : 'var(--txt-muted)',
+              }}>{account.noc_in_scope ? 'In-scope' : 'External team'}</span>
+            </div>
+          )}
+          {account.has_project_activities != null && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
+              <span style={{ fontSize: '0.65rem', color: 'var(--txt-faint)', fontWeight: 500 }}>Project Activities</span>
+              <span style={{
+                padding: '0.15rem 0.6rem', borderRadius: 20, fontSize: '0.75rem', fontWeight: 600,
+                background: account.has_project_activities ? 'rgba(16,185,129,.12)' : 'var(--surface3)',
+                color: account.has_project_activities ? '#059669' : 'var(--txt-muted)',
+              }}>{account.has_project_activities ? 'Yes' : 'No'}</span>
+            </div>
+          )}
+          {account.team_model && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
+              <span style={{ fontSize: '0.65rem', color: 'var(--txt-faint)', fontWeight: 500 }}>Team Model</span>
+              <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--txt)' }}>{account.team_model}</span>
+            </div>
+          )}
+          {account.monthly_revenue != null && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
+              <span style={{ fontSize: '0.65rem', color: 'var(--txt-faint)', fontWeight: 500 }}>Monthly Revenue</span>
+              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--txt)' }}>
+                ${account.monthly_revenue.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+              </span>
+            </div>
+          )}
+          {account.end_user_entities != null && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
+              <span style={{ fontSize: '0.65rem', color: 'var(--txt-faint)', fontWeight: 500 }}>End User Entities</span>
+              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--txt)' }}>{account.end_user_entities}</span>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* ── KPI mini-grid ─────────────────────────────────────────────── */}
       <div className="kpi-mini-grid" style={{ marginBottom: '1.5rem' }}>
         <KpiMini label="Billable FTE" value={totalFTE.toFixed(1)} sub={`${billableResources.length} resources`} accent="var(--teal)" />
@@ -305,6 +373,18 @@ export default function AccountDetail() {
         <div className="detail-section">
           <SectionHeader title="Cloud Estate" count={estateRows.length > 0 ? estateRows.length + ' types' : undefined} />
           <div className="detail-section-body">
+            {(account.aws_account_count != null && (account.cloud_primary === 'AWS' || account.cloud_primary === 'Both')) && (
+              <div className="detail-row" style={{ marginBottom: '0.35rem', paddingBottom: '0.5rem', borderBottom: '1px solid var(--border)' }}>
+                <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#f97316' }}>☁ AWS Accounts managed</span>
+                <span style={{ fontWeight: 700, color: '#f97316', fontSize: '0.9rem' }}>{account.aws_account_count}</span>
+              </div>
+            )}
+            {(account.azure_account_count != null && (account.cloud_primary === 'Azure' || account.cloud_primary === 'Both')) && (
+              <div className="detail-row" style={{ marginBottom: '0.35rem', paddingBottom: '0.5rem', borderBottom: '1px solid var(--border)' }}>
+                <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#7c3aed' }}>☁ Azure Accounts managed</span>
+                <span style={{ fontWeight: 700, color: '#7c3aed', fontSize: '0.9rem' }}>{account.azure_account_count}</span>
+              </div>
+            )}
             {estateRows.length === 0 ? (
               <p className="detail-empty">No cloud estate data for this account.</p>
             ) : (

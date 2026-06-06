@@ -29,6 +29,14 @@ class AccountCreate(BaseModel):
     cloud_primary: Optional[str] = "AWS"
     contract_type: Optional[str] = "Full Ops"
     notes: Optional[str] = None
+    support_model: Optional[str] = None
+    noc_in_scope: Optional[bool] = None
+    has_project_activities: Optional[bool] = None
+    team_model: Optional[str] = None
+    monthly_revenue: Optional[float] = None
+    end_user_entities: Optional[int] = None
+    aws_account_count: Optional[int] = None
+    azure_account_count: Optional[int] = None
 
 
 class AccountUpdate(BaseModel):
@@ -37,6 +45,14 @@ class AccountUpdate(BaseModel):
     cloud_primary: Optional[str] = None
     contract_type: Optional[str] = None
     notes: Optional[str] = None
+    support_model: Optional[str] = None
+    noc_in_scope: Optional[bool] = None
+    has_project_activities: Optional[bool] = None
+    team_model: Optional[str] = None
+    monthly_revenue: Optional[float] = None
+    end_user_entities: Optional[int] = None
+    aws_account_count: Optional[int] = None
+    azure_account_count: Optional[int] = None
 
 
 class AccountOut(BaseModel):
@@ -53,6 +69,15 @@ class AccountOut(BaseModel):
     activities: Optional[int] = None
     automations: Optional[int] = None
     cloud_resources: Optional[int] = None
+    # Support model fields
+    support_model: Optional[str] = None
+    noc_in_scope: Optional[bool] = None
+    has_project_activities: Optional[bool] = None
+    team_model: Optional[str] = None
+    monthly_revenue: Optional[float] = None
+    end_user_entities: Optional[int] = None
+    aws_account_count: Optional[int] = None
+    azure_account_count: Optional[int] = None
     # Fields not yet in model — reserved for future
     industry: Optional[str] = None
     region: Optional[str] = None
@@ -67,6 +92,14 @@ class AccountSummary(BaseModel):
     activities_in_scope: int
     total_cloud_resources: int
     live_automations: int
+    support_model: Optional[str] = None
+    noc_in_scope: Optional[bool] = None
+    has_project_activities: Optional[bool] = None
+    team_model: Optional[str] = None
+    monthly_revenue: Optional[float] = None
+    end_user_entities: Optional[int] = None
+    aws_account_count: Optional[int] = None
+    azure_account_count: Optional[int] = None
 
 
 # ---------------------------------------------------------------------------
@@ -135,6 +168,14 @@ def _enrich_accounts(accounts: list, db: Session) -> list[AccountOut]:
             activities=scope_map.get(acct.id, 0),
             automations=auto_map.get(acct.id, 0),
             cloud_resources=cloud_map.get(acct.id, 0),
+            support_model=acct.support_model,
+            noc_in_scope=acct.noc_in_scope,
+            has_project_activities=acct.has_project_activities,
+            team_model=acct.team_model,
+            monthly_revenue=acct.monthly_revenue,
+            end_user_entities=acct.end_user_entities,
+            aws_account_count=acct.aws_account_count,
+            azure_account_count=acct.azure_account_count,
             industry=None,
             region=None,
             contract_value=None,
@@ -236,4 +277,12 @@ def account_summary(account_id: int, db: Session = Depends(get_db)):
         activities_in_scope=int(activities_in_scope),
         total_cloud_resources=int(total_cloud),
         live_automations=int(live_automations),
+        support_model=acct.support_model,
+        noc_in_scope=acct.noc_in_scope,
+        has_project_activities=acct.has_project_activities,
+        team_model=acct.team_model,
+        monthly_revenue=acct.monthly_revenue,
+        end_user_entities=acct.end_user_entities,
+        aws_account_count=acct.aws_account_count,
+        azure_account_count=acct.azure_account_count,
     )
