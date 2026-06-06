@@ -12,10 +12,12 @@ import { Bar } from 'react-chartjs-2'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend)
 
-// Standard ticket types — rows of the grid
+// Ticket types — must match ticket_types.name in DB exactly
 const TICKET_TYPES = [
-  'Incident - P1/P2',
-  'Incident - P3/P4',
+  'Incident - P1',
+  'Incident - P2',
+  'Incident - P3',
+  'Incident - P4',
   'Service Request',
   'Change Request',
   'Problem',

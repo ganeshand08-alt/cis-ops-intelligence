@@ -217,19 +217,21 @@ AUTOMATION_TYPES = [
 
 TICKET_TYPES = [
     # (name, category, sort_order, effort_hrs)
-    ("Incident — L1 (break-fix, user-raised)",         "Incident",        10,  0.5),
-    ("Incident — L2 (escalated, needs investigation)",  "Incident",        20,  1.5),
-    ("Incident — L3 (critical / major incident)",       "Incident",        30,  4.0),
-    ("Service Request — Standard",                      "Service Request", 40,  0.5),
-    ("Service Request — Complex",                       "Service Request", 50,  2.0),
-    ("Change Request — Standard",                       "Change",          60,  1.0),
-    ("Change Request — Emergency",                      "Change",          70,  2.0),
-    ("Problem Ticket (root cause investigation)",        "Problem",         80,  3.0),
-    ("Monitoring Alert (actioned)",                     "Other",           90,  0.25),
-    ("Patching Task",                                   "Other",          100,  1.0),
-    ("Security / Compliance Task",                      "Other",          110,  2.0),
-    ("Backup / Recovery Task",                          "Other",          120,  0.5),
-    ("Cost Optimisation Task",                          "Other",          130,  1.5),
+    ("Incident - P1",             "Incident",        10,  4.0),
+    ("Incident - P2",             "Incident",        20,  2.0),
+    ("Incident - P3",             "Incident",        30,  1.0),
+    ("Incident - P4",             "Incident",        40,  0.5),
+    ("Service Request",           "Service Request", 50,  0.5),
+    ("Change Request",            "Change",          60,  1.0),
+    ("Problem",                   "Problem",         70,  3.0),
+    ("Access / IAM",              "Other",           80,  0.5),
+    ("Patching",                  "Other",           90,  1.0),
+    ("Monitoring Alert",          "Other",          100,  0.25),
+    ("Security Event",            "Other",          110,  2.0),
+    ("Backup / Recovery",         "Other",          120,  0.5),
+    ("Network / Connectivity",    "Other",          130,  1.0),
+    ("Capacity / Performance",    "Other",          140,  1.5),
+    ("Onboarding / Offboarding",  "Other",          150,  2.0),
 ]
 
 
