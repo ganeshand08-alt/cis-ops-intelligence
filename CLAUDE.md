@@ -76,10 +76,10 @@ Browser → nginx (:3000) → serves React static + proxies /api/* → FastAPI (
 - **`services/estimation.py`** — FTE calculation engine (activity hours + cloud coefficients + ticket volume + automation savings + overhead); used by `POST /api/estimate`
 - **`services/excel_importer.py`** — parses 4-sheet Excel (Cloud Estate, Resources, Activities, Contract Estimates); 2-step: stage → confirm
 - **`services/coefficient_tuner.py`** — LOOCV ridge regression to auto-tune estimation coefficients
-- **`alembic/versions/`** — 4 migrations (current head: `004`)
+- **`alembic/versions/`** — 6 migrations (current head: `006`)
 
 ### Frontend structure (`frontend/src/`)
-- **`App.jsx`** — React Router v6; 8 routes + `/accounts/:id`
+- **`App.jsx`** — React Router v6; 10 routes including `/accounts/:id` (AccountDetail) and `/accounts-hub` (AccountHubView)
 - **`api/client.js`** — all Axios calls; single source of truth for API shape
 - **`store/useStore.js`** — Zustand store; holds accounts, activities, resources, automations, coefficients, editMode, toasts
 - **`views/`** — one file per route; each view fetches its own data on mount
@@ -93,13 +93,17 @@ Views call `api/client.js` functions → update local state (not Zustand) → re
 
 ## Key Domain Concepts
 
-**Accounts** — client engagements (Aptia, Advantasure, HPS, Compass). Status: Active/Inactive/Prospect. Cloud primary: AWS/Azure/Both.
+**Accounts** — client engagements (Aptia, Advantasure, HPS, Compass). Status: Active/Inactive/Prospect. Cloud primary: AWS/Azure/Both. Extended fields (added migration `006`): `support_model` (24x7/8x5), `noc_in_scope` (bool), `has_project_activities` (bool), `team_model` (Shared/Dedicated), `monthly_revenue`, `end_user_entities`, `aws_account_count`, `azure_account_count`.
+
+**Account Hub** — `/accounts-hub` route; dual-panel layout (account list left, detail right). Detail panel fetches summary, resources, cloud estate, activities (in-scope), automations, and tickets for the selected account. Sections: Support Model card, KPI strip, Cloud Estate, Team Roster, Activity Scope, Ticket Breakdown, Automations. `GET /accounts/{id}/summary` returns `AccountSummary` which includes `cloud_primary` and `contract_type` — both are required so the hero doesn't fall back to "Unknown".
 
 **Activities** — operational tasks with complexity L1/L2/L3/SME. Scoped per-account via `account_activity_scope` table. The estimator uses activity counts by complexity level.
 
 **Automations** — tagged by type (AI/Infracode/ClientMade/Team Built), status (Live/In Build/Planned/Retired), linked to activities and accounts via junction tables.
 
 **Cloud Estate** — per-account counts of cloud resource types (EC2, ECS, RDS, S3, Azure VMs, etc.). ECS containers are tracked separately from VMs — never roll them together.
+
+**Tickets** — `TicketData` rows store `volume_per_month` and `effort_hrs` per ticket type per account. Ticket types follow P1–P4 priority structure (migration `005` reset the type list). The API field is **`volume_per_month`** — never `volume`. `GET /tickets/{account_id}` returns all types; rows with `volume_per_month == 0` mean no data for that type.
 
 **FTE Estimation** — `services/estimation.py::compute_fte_estimate()` takes activity counts by complexity, cloud estate quantities, ticket volumes, and automation savings. Coefficients are tunable in Settings → Coefficients tab. 160 hrs = 1 FTE/month.
 
@@ -157,10 +161,14 @@ with open('path/to/file.jsx', 'w', encoding='utf-8', newline='\n') as f:
     f.write(content)
 ```
 
+**`str.replace()` safety rule:** Python's `str.replace()` replaces ALL occurrences. If the anchor pattern (e.g. a closing `</div>\n  )\n}`) appears in multiple functions in the same file, every match gets the replacement — causing duplicate code and runtime `ReferenceError` crashes. Always use a **unique** anchor string (e.g. include a surrounding comment or a function-specific line), or use **line-range operations** (`lines[:n] + new + lines[m:]`) when the closing boilerplate is not unique.
+
 Verify syntax after writing:
 ```bash
 cd frontend && node_modules/.bin/esbuild src/views/SomeFile.jsx --bundle=false --platform=browser --jsx=automatic
 ```
+
+Note: `esbuild` is only available via `npx` on Windows — the Bash sandbox cannot run Windows node binaries. Use the Python brace/paren balance check as a fallback, plus visual inspection of the output file.
 
 **git index lock:** If `.git/index.lock` is held by a Windows process:
 ```bash
@@ -209,4 +217,3 @@ Do not skip this check. Do not mark a task complete until the Cloud Run deployme
 2. **Scope overlap analysis** — shared-activity matrix across accounts
 3. **Automation gap intelligence** — activities with no automation coverage
 4. **Contract Estimator V2** — FTE/skill extrapolation from a new account's cloud estate
-5. **Ticketing data upload** — CSV/Excel ingest for ticket type + count + effort
