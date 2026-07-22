@@ -9,7 +9,7 @@ export default function KpiCard({ label, value, subValue, accentColor, icon, ico
   return (
     <div
       className={`glass rounded-2xl p-5 flex flex-col gap-3 transition-all duration-200 ${
-        onClick ? 'cursor-pointer hover:bg-[rgba(255,248,244,0.08)] hover:border-[rgba(255,248,244,0.14)]' : ''
+        onClick ? 'cursor-pointer hover:bg-[var(--surface2)] hover:border-[var(--border-med)]' : ''
       }${className ? ' ' + className : ''}`}
       style={{ boxShadow: 'var(--shadow-glass)' }}
       onClick={onClick}
@@ -24,10 +24,10 @@ export default function KpiCard({ label, value, subValue, accentColor, icon, ico
         {(delta !== undefined && delta !== null) && (
           <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
             isPositive
-              ? 'bg-[rgba(82,212,138,0.15)] text-[#52d48a]'
+              ? 'bg-[rgba(31,122,69,0.12)] text-[#1F7A45]'
               : isNegative
-              ? 'bg-[rgba(224,87,87,0.15)] text-[#e05757]'
-              : 'bg-[rgba(255,248,244,0.08)] text-[rgba(245,237,232,0.62)]'
+              ? 'bg-[rgba(220,76,62,0.12)] text-[#C53D30]'
+              : 'bg-[rgba(22,24,29,0.06)] text-[#5A6170]'
           }`}>
             {isPositive ? '↑ ' : isNegative ? '↓ ' : ''}{delta}
           </span>

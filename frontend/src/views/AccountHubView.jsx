@@ -27,9 +27,9 @@ function inferCloud(typeName, fallback) {
 
 function StatusBadge({ status }) {
   const map = {
-    Active:   { bg: 'rgba(82,212,138,.14)', fg: '#52d48a' },
-    Inactive: { bg: 'rgba(255,248,244,0.06)', fg: 'var(--txt-muted)' },
-    Prospect: { bg: 'rgba(200,137,60,0.14)', fg: '#DCA563' },
+    Active:   { bg: 'rgba(31,122,69,.14)', fg: '#1F7A45' },
+    Inactive: { bg: 'rgba(22,24,29,0.06)', fg: 'var(--txt-muted)' },
+    Prospect: { bg: 'rgba(178,107,0,0.14)', fg: '#D9920B' },
   }
   const c = map[status] || map.Inactive
   return (
@@ -44,8 +44,8 @@ function CloudPill({ cloud }) {
   if (!cloud) return null
   const styles = {
     AWS:   { bg: 'rgba(249,115,22,.12)', fg: '#f97316' },
-    Azure: { bg: 'rgba(91,143,224,.12)', fg: 'var(--blue)' },
-    Both:  { bg: 'rgba(200,137,60,.12)', fg: '#DCA563' },
+    Azure: { bg: 'rgba(63,134,196,.12)', fg: 'var(--blue)' },
+    Both:  { bg: 'rgba(178,107,0,.12)', fg: '#D9920B' },
   }
   const s = styles[cloud] || styles.AWS
   return (
@@ -61,7 +61,7 @@ function SupportBadge({ model }) {
   return (
     <span style={{
       padding: '0.1rem 0.45rem', borderRadius: 20, fontSize: '0.64rem', fontWeight: 700,
-      background: model === '24x7' ? 'rgba(224,87,87,.14)' : 'rgba(91,143,224,.14)',
+      background: model === '24x7' ? 'rgba(220,76,62,.14)' : 'rgba(63,134,196,.14)',
       color: model === '24x7' ? 'var(--red)' : 'var(--blue)',
     }}>{model}</span>
   )
@@ -88,7 +88,7 @@ function AccountListPanel({ accounts, selectedId, onSelect, loading }) {
       width: 220, minWidth: 220, maxWidth: 220,
       borderRight: '1px solid var(--border)',
       display: 'flex', flexDirection: 'column',
-      background: 'rgba(255,248,244,0.04)',
+      background: 'rgba(22,24,29,0.04)',
       backdropFilter: 'blur(16px)',
       WebkitBackdropFilter: 'blur(16px)',
       height: '100%', overflow: 'hidden',
@@ -126,7 +126,7 @@ function AccountListPanel({ accounts, selectedId, onSelect, loading }) {
                 borderBottom: '1px solid var(--border)',
                 transition: 'all 0.15s',
               }}
-              onMouseEnter={e => { if (!isSelected) e.currentTarget.style.background = 'rgba(255,248,244,0.04)' }}
+              onMouseEnter={e => { if (!isSelected) e.currentTarget.style.background = 'rgba(22,24,29,0.04)' }}
               onMouseLeave={e => { if (!isSelected) e.currentTarget.style.background = 'transparent' }}
             >
               <div style={{ fontWeight: 600, fontSize: '0.78rem', color: 'var(--txt)', marginBottom: '0.22rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{acc.name}</div>
@@ -160,7 +160,7 @@ function CloudEstateSection({ account, estateRows }) {
       data: estateRows.map(e => e.quantity || 0),
       backgroundColor: estateRows.map(e =>
         inferCloud(e.resource_type_name || e.resource_type, cloudPrimary) === 'Azure'
-          ? 'rgba(91,143,224,0.75)' : 'rgba(249,115,22,0.75)'
+          ? 'rgba(63,134,196,0.75)' : 'rgba(249,115,22,0.75)'
       ),
       borderRadius: 3,
       borderSkipped: false,
@@ -176,7 +176,7 @@ function CloudEstateSection({ account, estateRows }) {
       tooltip: { callbacks: { label: ctx => ` ${ctx.raw.toLocaleString()} resources` } },
     },
     scales: {
-      x: { grid: { color: 'rgba(255,248,244,0.05)' }, ticks: { font: { size: 10 }, color: 'var(--txt-faint)' } },
+      x: { grid: { color: 'rgba(22,24,29,0.05)' }, ticks: { font: { size: 10 }, color: 'var(--txt-faint)' } },
       y: { grid: { display: false }, ticks: { font: { size: 10 }, color: 'var(--txt-muted)' } },
     },
   }
@@ -212,13 +212,13 @@ function CloudEstateSection({ account, estateRows }) {
           {showAzure && (
             <div style={{
               flex: 1, borderRadius: 8, padding: '0.6rem 0.8rem',
-              background: 'rgba(91,143,224,0.07)', border: '1px solid rgba(91,143,224,0.2)',
+              background: 'rgba(63,134,196,0.07)', border: '1px solid rgba(63,134,196,0.2)',
             }}>
               <div style={{ fontSize: '0.61rem', fontWeight: 700, color: 'var(--blue)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.2rem' }}>Azure</div>
               <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--blue)', lineHeight: 1 }}>{azureTotal.toLocaleString()}</div>
-              <div style={{ fontSize: '0.6rem', color: 'rgba(91,143,224,0.65)', marginTop: '0.08rem' }}>resources</div>
+              <div style={{ fontSize: '0.6rem', color: 'rgba(63,134,196,0.65)', marginTop: '0.08rem' }}>resources</div>
               {account.azure_account_count != null && (
-                <div style={{ marginTop: '0.3rem', fontSize: '0.68rem', fontWeight: 600, color: 'var(--blue)', borderTop: '1px solid rgba(91,143,224,0.18)', paddingTop: '0.25rem' }}>{account.azure_account_count} accounts</div>
+                <div style={{ marginTop: '0.3rem', fontSize: '0.68rem', fontWeight: 600, color: 'var(--blue)', borderTop: '1px solid rgba(63,134,196,0.18)', paddingTop: '0.25rem' }}>{account.azure_account_count} accounts</div>
               )}
             </div>
           )}
@@ -239,7 +239,7 @@ function CloudEstateSection({ account, estateRows }) {
 
 function TicketChartSection({ tickets, totalTickets }) {
   const ticketRows = tickets.filter(t => (t.volume_per_month || 0) > 0)
-  const palette = ['#E07055','#C8893C','#DCA563','#F08872','#B54F3A','#e05757','#5b8fe0','#52d48a']
+  const palette = ['#4A77A8','#5891AE','#67A9B0','#7BBCAE','#93CBAA','#6366F1','#8B5CF6','#0EA5E9']
 
   const chartData = {
     labels: ticketRows.map(t => t.name),
@@ -260,7 +260,7 @@ function TicketChartSection({ tickets, totalTickets }) {
       tooltip: { callbacks: { label: ctx => ` ${ctx.raw.toLocaleString()} / mo` } },
     },
     scales: {
-      x: { grid: { color: 'rgba(255,248,244,0.05)' }, ticks: { font: { size: 10 }, color: 'var(--txt-faint)' } },
+      x: { grid: { color: 'rgba(22,24,29,0.05)' }, ticks: { font: { size: 10 }, color: 'var(--txt-faint)' } },
       y: { grid: { display: false }, ticks: { font: { size: 10 }, color: 'var(--txt-muted)' } },
     },
   }
@@ -419,8 +419,8 @@ function AccountDetailPanel({ accountId, accountBase }) {
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
                 <span className="gradient-text" style={{ fontWeight: 700, fontSize: '0.95rem' }}>{account.name}</span>
-                <span style={{ padding: '0.1rem 0.5rem', borderRadius: 20, fontSize: '0.66rem', fontWeight: 600, background: 'rgba(255,248,244,0.10)', color: 'var(--txt-muted)', border: '1px solid var(--border)' }}>{account.status}</span>
-                <span style={{ padding: '0.1rem 0.5rem', borderRadius: 20, fontSize: '0.66rem', fontWeight: 600, background: 'rgba(255,248,244,0.07)', color: 'var(--txt-muted)', border: '1px solid var(--border)' }}>{'☁'} {account.cloud_primary || 'Unknown'}</span>
+                <span style={{ padding: '0.1rem 0.5rem', borderRadius: 20, fontSize: '0.66rem', fontWeight: 600, background: 'rgba(22,24,29,0.10)', color: 'var(--txt-muted)', border: '1px solid var(--border)' }}>{account.status}</span>
+                <span style={{ padding: '0.1rem 0.5rem', borderRadius: 20, fontSize: '0.66rem', fontWeight: 600, background: 'rgba(22,24,29,0.07)', color: 'var(--txt-muted)', border: '1px solid var(--border)' }}>{'☁'} {account.cloud_primary || 'Unknown'}</span>
                 {editMode ? (
                   <div style={{ display: 'flex', gap: '0.35rem', marginLeft: 'auto' }}>
                     <button className='btn btn-teal' onClick={saveEdit} disabled={saving} style={{ fontSize: '0.72rem', padding: '0.22rem 0.7rem', background: 'var(--coral)', boxShadow: '0 2px 8px var(--coral-glow)' }}>{saving ? 'Saving…' : 'Save'}</button>
@@ -431,7 +431,7 @@ function AccountDetailPanel({ accountId, accountBase }) {
                 )}
               </div>
               <div style={{ display: 'flex', gap: '0.55rem', marginTop: '0.3rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                {account.support_model && <span style={{ fontSize: '0.64rem', fontWeight: 700, padding: '0.08rem 0.42rem', borderRadius: 20, background: account.support_model === '24x7' ? 'rgba(224,87,87,.25)' : 'rgba(91,143,224,.25)', color: account.support_model === '24x7' ? 'var(--red)' : 'var(--blue)' }}>{account.support_model}</span>}
+                {account.support_model && <span style={{ fontSize: '0.64rem', fontWeight: 700, padding: '0.08rem 0.42rem', borderRadius: 20, background: account.support_model === '24x7' ? 'rgba(220,76,62,.25)' : 'rgba(63,134,196,.25)', color: account.support_model === '24x7' ? 'var(--red)' : 'var(--blue)' }}>{account.support_model}</span>}
                 {account.team_model && <span style={{ fontSize: '0.64rem', color: 'var(--txt-muted)', fontWeight: 500 }}>{account.team_model} team</span>}
                 {account.noc_in_scope != null && <span style={{ fontSize: '0.64rem', color: 'var(--txt-faint)' }}>NOC {account.noc_in_scope ? 'in-scope' : 'external'}</span>}
                 {account.monthly_revenue != null && <span style={{ fontSize: '0.64rem', color: 'var(--coral-light)', fontWeight: 600 }}>{fmtUSD(account.monthly_revenue)}/mo</span>}
@@ -458,13 +458,13 @@ function AccountDetailPanel({ accountId, accountBase }) {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'flex-start' }}>
             <div>
               <div style={{ fontSize: '0.61rem', fontWeight: 600, color: 'var(--txt-faint)', marginBottom: '0.22rem' }}>Coverage</div>
-              <select value={editState.support_model || ''} onChange={e => onChange('support_model', e.target.value || null)} style={{ fontSize: '0.76rem', padding: '0.18rem 0.4rem', borderRadius: 5, border: '1px solid var(--border)', background: 'rgba(255,248,244,0.05)', color: 'var(--txt)' }}>
+              <select value={editState.support_model || ''} onChange={e => onChange('support_model', e.target.value || null)} style={{ fontSize: '0.76rem', padding: '0.18rem 0.4rem', borderRadius: 5, border: '1px solid var(--border)', background: 'rgba(22,24,29,0.05)', color: 'var(--txt)' }}>
                 <option value=''>—</option><option value='24x7'>24x7</option><option value='8x5'>8x5</option>
               </select>
             </div>
             <div>
               <div style={{ fontSize: '0.61rem', fontWeight: 600, color: 'var(--txt-faint)', marginBottom: '0.22rem' }}>Team Model</div>
-              <select value={editState.team_model || ''} onChange={e => onChange('team_model', e.target.value || null)} style={{ fontSize: '0.76rem', padding: '0.18rem 0.4rem', borderRadius: 5, border: '1px solid var(--border)', background: 'rgba(255,248,244,0.05)', color: 'var(--txt)' }}>
+              <select value={editState.team_model || ''} onChange={e => onChange('team_model', e.target.value || null)} style={{ fontSize: '0.76rem', padding: '0.18rem 0.4rem', borderRadius: 5, border: '1px solid var(--border)', background: 'rgba(22,24,29,0.05)', color: 'var(--txt)' }}>
                 <option value=''>—</option><option value='Shared'>Shared</option><option value='Dedicated'>Dedicated</option>
               </select>
             </div>
@@ -482,19 +482,19 @@ function AccountDetailPanel({ accountId, accountBase }) {
             </div>
             <div>
               <div style={{ fontSize: '0.61rem', fontWeight: 600, color: 'var(--txt-faint)', marginBottom: '0.22rem' }}>Revenue / mo</div>
-              <input type='number' min='0' step='100' value={editState.monthly_revenue ?? ''} onChange={e => onChange('monthly_revenue', e.target.value === '' ? null : parseFloat(e.target.value))} placeholder='0' style={{ width: 105, fontSize: '0.76rem', padding: '0.18rem 0.4rem', borderRadius: 5, border: '1px solid var(--border)', background: 'rgba(255,248,244,0.05)', color: 'var(--txt)' }} />
+              <input type='number' min='0' step='100' value={editState.monthly_revenue ?? ''} onChange={e => onChange('monthly_revenue', e.target.value === '' ? null : parseFloat(e.target.value))} placeholder='0' style={{ width: 105, fontSize: '0.76rem', padding: '0.18rem 0.4rem', borderRadius: 5, border: '1px solid var(--border)', background: 'rgba(22,24,29,0.05)', color: 'var(--txt)' }} />
             </div>
             <div>
               <div style={{ fontSize: '0.61rem', fontWeight: 600, color: 'var(--txt-faint)', marginBottom: '0.22rem' }}>End User Entities</div>
-              <input type='number' min='0' step='1' value={editState.end_user_entities ?? ''} onChange={e => onChange('end_user_entities', e.target.value === '' ? null : parseInt(e.target.value, 10))} placeholder='0' style={{ width: 78, fontSize: '0.76rem', padding: '0.18rem 0.4rem', borderRadius: 5, border: '1px solid var(--border)', background: 'rgba(255,248,244,0.05)', color: 'var(--txt)' }} />
+              <input type='number' min='0' step='1' value={editState.end_user_entities ?? ''} onChange={e => onChange('end_user_entities', e.target.value === '' ? null : parseInt(e.target.value, 10))} placeholder='0' style={{ width: 78, fontSize: '0.76rem', padding: '0.18rem 0.4rem', borderRadius: 5, border: '1px solid var(--border)', background: 'rgba(22,24,29,0.05)', color: 'var(--txt)' }} />
             </div>
             <div>
               <div style={{ fontSize: '0.61rem', fontWeight: 600, color: '#f97316', marginBottom: '0.22rem' }}>AWS Accts</div>
-              <input type='number' min='0' step='1' value={editState.aws_account_count ?? ''} onChange={e => onChange('aws_account_count', e.target.value === '' ? null : parseInt(e.target.value, 10))} placeholder='0' style={{ width: 68, fontSize: '0.76rem', padding: '0.18rem 0.4rem', borderRadius: 5, border: '1px solid var(--border)', background: 'rgba(255,248,244,0.05)', color: 'var(--txt)' }} />
+              <input type='number' min='0' step='1' value={editState.aws_account_count ?? ''} onChange={e => onChange('aws_account_count', e.target.value === '' ? null : parseInt(e.target.value, 10))} placeholder='0' style={{ width: 68, fontSize: '0.76rem', padding: '0.18rem 0.4rem', borderRadius: 5, border: '1px solid var(--border)', background: 'rgba(22,24,29,0.05)', color: 'var(--txt)' }} />
             </div>
             <div>
               <div style={{ fontSize: '0.61rem', fontWeight: 600, color: 'var(--blue)', marginBottom: '0.22rem' }}>Azure Accts</div>
-              <input type='number' min='0' step='1' value={editState.azure_account_count ?? ''} onChange={e => onChange('azure_account_count', e.target.value === '' ? null : parseInt(e.target.value, 10))} placeholder='0' style={{ width: 68, fontSize: '0.76rem', padding: '0.18rem 0.4rem', borderRadius: 5, border: '1px solid var(--border)', background: 'rgba(255,248,244,0.05)', color: 'var(--txt)' }} />
+              <input type='number' min='0' step='1' value={editState.azure_account_count ?? ''} onChange={e => onChange('azure_account_count', e.target.value === '' ? null : parseInt(e.target.value, 10))} placeholder='0' style={{ width: 68, fontSize: '0.76rem', padding: '0.18rem 0.4rem', borderRadius: 5, border: '1px solid var(--border)', background: 'rgba(22,24,29,0.05)', color: 'var(--txt)' }} />
             </div>
           </div>
         </div>
@@ -553,7 +553,7 @@ function AccountDetailPanel({ accountId, accountBase }) {
                   <span key={cat} style={{
                     display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
                     padding: '0.3rem 0.65rem', borderRadius: 20,
-                    background: 'var(--coral-dim)', border: '1px solid rgba(224,112,85,0.20)',
+                    background: 'var(--coral-dim)', border: '1px solid rgba(31,122,69,0.20)',
                     fontSize: '0.75rem', fontWeight: 600, color: 'var(--coral)',
                   }}>
                     {cat}
@@ -588,10 +588,10 @@ function AccountDetailPanel({ accountId, accountBase }) {
             <div style={{ maxHeight: 260, overflowY: 'auto', padding: '0.5rem 0.9rem' }}>
               {automations.map((a, i) => {
                 const statusColors = {
-                  Live:       { bg: 'rgba(82,212,138,.14)', fg: 'var(--green)' },
-                  'In Build': { bg: 'rgba(200,137,60,.14)', fg: '#DCA563' },
-                  Planned:    { bg: 'rgba(91,143,224,.14)', fg: 'var(--blue)' },
-                  Retired:    { bg: 'rgba(255,248,244,0.06)', fg: 'var(--txt-muted)' },
+                  Live:       { bg: 'rgba(31,122,69,.14)', fg: 'var(--green)' },
+                  'In Build': { bg: 'rgba(178,107,0,.14)', fg: '#D9920B' },
+                  Planned:    { bg: 'rgba(63,134,196,.14)', fg: 'var(--blue)' },
+                  Retired:    { bg: 'rgba(22,24,29,0.06)', fg: 'var(--txt-muted)' },
                 }
                 const sc = statusColors[a.status] || statusColors.Planned
                 return (

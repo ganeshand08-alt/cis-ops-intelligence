@@ -42,7 +42,7 @@ function SectionHeader({ title, count }) {
   return (
     <div style={{
       padding: '0.85rem 1.25rem',
-      background: 'rgba(255,248,244,0.03)',
+      background: 'rgba(22,24,29,0.03)',
       borderBottom: '1px solid var(--border)',
       fontSize: '0.82rem', fontWeight: 600, color: 'var(--txt)',
       display: 'flex', alignItems: 'center', gap: '0.5rem',
@@ -72,20 +72,20 @@ function StatusPill({ status, onHero }) {
         display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
         padding: '0.2rem 0.7rem', borderRadius: 20,
         fontSize: '0.72rem', fontWeight: 600,
-        background: 'rgba(255,248,244,0.10)',
+        background: 'rgba(22,24,29,0.10)',
         color: 'var(--txt-muted)',
         border: '1px solid var(--border)',
       }}>{dot} {status}</span>
     )
   }
   const colours = {
-    Live:       { bg: 'rgba(82,212,138,.14)', fg: 'var(--green)' },
-    'In Build': { bg: 'rgba(91,143,224,.14)', fg: 'var(--blue)' },
-    Planned:    { bg: 'rgba(200,137,60,.14)',  fg: '#DCA563' },
-    Active:     { bg: 'rgba(82,212,138,.14)', fg: 'var(--green)' },
-    Inactive:   { bg: 'rgba(255,248,244,0.06)', fg: 'var(--txt-muted)' },
+    Live:       { bg: 'rgba(31,122,69,.14)', fg: 'var(--green)' },
+    'In Build': { bg: 'rgba(63,134,196,.14)', fg: 'var(--blue)' },
+    Planned:    { bg: 'rgba(178,107,0,.14)',  fg: '#D9920B' },
+    Active:     { bg: 'rgba(31,122,69,.14)', fg: 'var(--green)' },
+    Inactive:   { bg: 'rgba(22,24,29,0.06)', fg: 'var(--txt-muted)' },
   }
-  const c = colours[status] || { bg: 'rgba(255,248,244,0.06)', fg: 'var(--txt-muted)' }
+  const c = colours[status] || { bg: 'rgba(22,24,29,0.06)', fg: 'var(--txt-muted)' }
   return (
     <span style={{
       display: 'inline-block', padding: '0.15rem 0.55rem', borderRadius: 20,
@@ -179,7 +179,7 @@ export default function AccountDetail() {
     datasets: [{
       label: 'Volume',
       data: tickets.map(t => t.volume || 0),
-      backgroundColor: 'rgba(224,112,85,0.75)',
+      backgroundColor: 'rgba(31,122,69,0.75)',
       borderRadius: 4,
       borderSkipped: false,
     }],
@@ -192,11 +192,11 @@ export default function AccountDetail() {
     scales: {
       x: {
         ticks: { color: 'var(--txt-muted)', font: { size: 10 }, maxRotation: 45 },
-        grid: { color: 'rgba(255,248,244,0.05)' },
+        grid: { color: 'rgba(22,24,29,0.05)' },
       },
       y: {
         ticks: { color: 'var(--txt-muted)', font: { size: 11 } },
-        grid: { color: 'rgba(255,248,244,0.05)' },
+        grid: { color: 'rgba(22,24,29,0.05)' },
         beginAtZero: true,
       },
     },
@@ -281,7 +281,7 @@ export default function AccountDetail() {
               <span style={{ fontSize: '0.65rem', color: 'var(--txt-faint)', fontWeight: 500 }}>Coverage</span>
               <span style={{
                 padding: '0.15rem 0.6rem', borderRadius: 20, fontSize: '0.75rem', fontWeight: 700,
-                background: account.support_model === '24x7' ? 'rgba(224,87,87,.20)' : 'rgba(91,143,224,.20)',
+                background: account.support_model === '24x7' ? 'rgba(220,76,62,.20)' : 'rgba(63,134,196,.20)',
                 color: account.support_model === '24x7' ? 'var(--red)' : 'var(--blue)',
               }}>{account.support_model}</span>
             </div>
@@ -291,7 +291,7 @@ export default function AccountDetail() {
               <span style={{ fontSize: '0.65rem', color: 'var(--txt-faint)', fontWeight: 500 }}>NOC</span>
               <span style={{
                 padding: '0.15rem 0.6rem', borderRadius: 20, fontSize: '0.75rem', fontWeight: 600,
-                background: account.noc_in_scope ? 'var(--coral-dim)' : 'rgba(255,248,244,0.06)',
+                background: account.noc_in_scope ? 'var(--coral-dim)' : 'rgba(22,24,29,0.06)',
                 color: account.noc_in_scope ? 'var(--coral)' : 'var(--txt-muted)',
               }}>{account.noc_in_scope ? 'In-scope' : 'External team'}</span>
             </div>
@@ -301,7 +301,7 @@ export default function AccountDetail() {
               <span style={{ fontSize: '0.65rem', color: 'var(--txt-faint)', fontWeight: 500 }}>Project Activities</span>
               <span style={{
                 padding: '0.15rem 0.6rem', borderRadius: 20, fontSize: '0.75rem', fontWeight: 600,
-                background: account.has_project_activities ? 'rgba(82,212,138,.14)' : 'rgba(255,248,244,0.06)',
+                background: account.has_project_activities ? 'rgba(31,122,69,.14)' : 'rgba(22,24,29,0.06)',
                 color: account.has_project_activities ? 'var(--green)' : 'var(--txt-muted)',
               }}>{account.has_project_activities ? 'Yes' : 'No'}</span>
             </div>
@@ -588,7 +588,7 @@ function CloudPlatformPills({ account, estate, onHero }) {
           fontSize: '0.72rem', fontWeight: 600,
           padding: '0.2rem 0.65rem', borderRadius: 20,
           background: 'var(--coral-dim)', color: 'var(--coral)',
-          border: '1px solid rgba(224,112,85,.2)',
+          border: '1px solid rgba(31,122,69,.2)',
         }}>☁ {p}</span>
       ))}
     </>

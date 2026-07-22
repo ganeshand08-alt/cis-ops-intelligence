@@ -25,16 +25,15 @@ ChartJS.register(
 
 // ── Palette ───────────────────────────────────────────────────────────────
 const PALETTE = [
-  '#E07055', '#C8893C', '#F08872', '#DCA563',
-  '#A8432A', '#966010', '#F4A58A', '#E8C088',
+  '#4A77A8', '#5891AE', '#67A9B0', '#7BBCAE', '#93CBAA', '#6366F1', '#8B5CF6', '#0EA5E9'
 ]
 
 const DARK_TOOLTIP = {
-  backgroundColor: 'rgba(14,12,11,0.92)',
-  borderColor: 'rgba(255,248,244,0.12)',
+  backgroundColor: 'rgba(255,255,255,0.98)',
+  borderColor: 'rgba(22,24,29,0.12)',
   borderWidth: 1,
-  titleColor: '#F5EDE8',
-  bodyColor: 'rgba(245,237,232,0.70)',
+  titleColor: '#16181D',
+  bodyColor: '#16181D',
   padding: 10,
   cornerRadius: 8,
 }
@@ -259,12 +258,12 @@ export default function Overview() {
     scales: {
       x: {
         grid: { display: false },
-        ticks: { font: { family: 'Inter', size: 11 }, color: 'rgba(245,237,232,0.50)' },
+        ticks: { font: { family: 'Inter', size: 11 }, color: '#5A6170' },
         border: { display: false },
       },
       y: {
-        grid: { color: 'rgba(255,248,244,0.06)', drawBorder: false },
-        ticks: { font: { family: 'Inter', size: 11 }, color: 'rgba(245,237,232,0.50)' },
+        grid: { color: 'rgba(22,24,29,0.06)', drawBorder: false },
+        ticks: { font: { family: 'Inter', size: 11 }, color: '#5A6170' },
         border: { display: false },
       },
     },
@@ -413,7 +412,7 @@ export default function Overview() {
               <p className="chart-subtitle">Tickets per account per month</p>
             </div>
             {!hasTickets && (
-              <span style={{ fontSize: '0.7rem', color: 'var(--txt-faint)', background: 'rgba(255,248,244,0.06)', padding: '0.2rem 0.6rem', borderRadius: '20px' }}>
+              <span style={{ fontSize: '0.7rem', color: 'var(--txt-faint)', background: 'rgba(22,24,29,0.06)', padding: '0.2rem 0.6rem', borderRadius: '20px' }}>
                 No tickets yet
               </span>
             )}
@@ -479,7 +478,7 @@ export default function Overview() {
           </div>
           <span style={{
             fontSize: '0.72rem', fontWeight: 600, color: 'var(--txt-muted)',
-            background: 'rgba(255,248,244,0.08)', padding: '0.2rem 0.7rem', borderRadius: '20px',
+            background: 'rgba(22,24,29,0.08)', padding: '0.2rem 0.7rem', borderRadius: '20px',
           }}>
             {summaries.length} account{summaries.length !== 1 ? 's' : ''}
           </span>

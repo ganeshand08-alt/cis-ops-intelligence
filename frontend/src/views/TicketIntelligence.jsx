@@ -41,7 +41,7 @@ function computeFte(ticketData) {
 }
 
 // Warm chart palette
-const WARM_PALETTE = ['#E07055','#C8893C','#F08872','#DCA563','#A8432A','#966010','#F4A58A','#E8C088']
+const WARM_PALETTE = ['#1F7A45','#B26B00','#2E9C5B','#D9920B','#16633A','#8A5B00','#4FB08A','#C7A15A']
 
 // Priority left-border colours for P1-P4 rows
 const PRIORITY_COLORS = {
@@ -222,7 +222,7 @@ export default function TicketIntelligence() {
             <div className="glass-coral" style={{ width: 44, height: 44, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem' }}>🎫</div>
             <div>
               <h1 className="gradient-text" style={{ fontSize: '1.875rem', fontWeight: 700, margin: 0 }}>Ticket Intelligence</h1>
-              <p style={{ color: 'rgba(245,237,232,0.62)', fontSize: '0.875rem', marginTop: '0.125rem' }}>Support volume, effort, and SLA performance</p>
+              <p style={{ color: '#5A6170', fontSize: '0.875rem', marginTop: '0.125rem' }}>Support volume, effort, and SLA performance</p>
             </div>
           </div>
           {editMode && isDirty && (
@@ -230,7 +230,7 @@ export default function TicketIntelligence() {
               onClick={handleSave}
               disabled={saving}
               style={{
-                background: 'var(--coral-dim)', border: '1px solid rgba(224,112,85,0.30)',
+                background: 'var(--coral-dim)', border: '1px solid rgba(31,122,69,0.30)',
                 color: 'var(--coral-light)', borderRadius: 'var(--radius)', padding: '0.5rem 1.25rem',
                 fontWeight: 600, cursor: 'pointer', fontSize: '0.875rem',
               }}
@@ -244,17 +244,17 @@ export default function TicketIntelligence() {
       {/* KPI Strip */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem', marginBottom: '1.5rem' }}>
         {[
-          { label: 'Total Vol / Month',   value: kpis.totalVol.toLocaleString(),    sub: 'across all accounts', icon: '🎫', accent: '#E07055' },
-          { label: 'Avg Effort / Ticket', value: `${kpis.avgEffort.toFixed(1)}h`,    sub: 'weighted average',   icon: '⏱️', accent: '#C8893C' },
-          { label: 'FTE from Tickets',    value: kpis.totalFte.toFixed(2),           sub: 'practice-wide',      icon: '👥', accent: '#5b8fe0' },
-          { label: 'Accounts with Data',  value: kpis.accountsWithData,              sub: `of ${accounts.length} accounts`, icon: '🏢', accent: '#52d48a' },
+          { label: 'Total Vol / Month',   value: kpis.totalVol.toLocaleString(),    sub: 'across all accounts', icon: '🎫', accent: '#1F7A45' },
+          { label: 'Avg Effort / Ticket', value: `${kpis.avgEffort.toFixed(1)}h`,    sub: 'weighted average',   icon: '⏱️', accent: '#B26B00' },
+          { label: 'FTE from Tickets',    value: kpis.totalFte.toFixed(2),           sub: 'practice-wide',      icon: '👥', accent: '#3F86C4' },
+          { label: 'Accounts with Data',  value: kpis.accountsWithData,              sub: `of ${accounts.length} accounts`, icon: '🏢', accent: '#1F7A45' },
         ].map((k) => (
           <div key={k.label} className="glass" style={{ borderRadius: 16, padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
             <div style={{ width: 40, height: 40, borderRadius: 10, background: `${k.accent}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem' }}>{k.icon}</div>
-            <div style={{ fontSize: '1.9rem', fontWeight: 700, color: '#F5EDE8', lineHeight: 1, letterSpacing: '-0.02em' }}>{k.value}</div>
+            <div style={{ fontSize: '1.9rem', fontWeight: 700, color: '#16181D', lineHeight: 1, letterSpacing: '-0.02em' }}>{k.value}</div>
             <div>
-              <div style={{ fontSize: '0.69rem', fontWeight: 600, color: 'rgba(245,237,232,0.62)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{k.label}</div>
-              <div style={{ fontSize: '0.68rem', color: 'rgba(245,237,232,0.38)', marginTop: '0.1rem' }}>{k.sub}</div>
+              <div style={{ fontSize: '0.69rem', fontWeight: 600, color: '#5A6170', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{k.label}</div>
+              <div style={{ fontSize: '0.68rem', color: '#8A92A0', marginTop: '0.1rem' }}>{k.sub}</div>
             </div>
           </div>
         ))}
@@ -263,19 +263,19 @@ export default function TicketIntelligence() {
       {/* Ticket Grid */}
       <div className="glass" style={{ borderRadius: 16, overflow: 'hidden', marginBottom: '2rem' }}>
         <div style={{
-          padding: '0.85rem 1.25rem', borderBottom: '1px solid rgba(255,248,244,0.08)',
+          padding: '0.85rem 1.25rem', borderBottom: '1px solid rgba(22,24,29,0.08)',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         }}>
-          <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#F5EDE8' }}>Volume &amp; Effort Grid</span>
-          <span style={{ fontSize: '0.75rem', color: 'rgba(245,237,232,0.38)' }}>vol / effort(h) per account</span>
+          <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#16181D' }}>Volume &amp; Effort Grid</span>
+          <span style={{ fontSize: '0.75rem', color: '#8A92A0' }}>vol / effort(h) per account</span>
         </div>
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
             <thead>
               <tr>
                 <th style={{
-                  background: 'rgba(255,248,244,0.06)', color: 'rgba(245,237,232,0.38)', padding: '0.65rem 0.9rem',
-                  textAlign: 'left', borderBottom: '1px solid rgba(255,248,244,0.08)', borderRight: '2px solid rgba(255,248,244,0.08)',
+                  background: 'rgba(22,24,29,0.06)', color: '#8A92A0', padding: '0.65rem 0.9rem',
+                  textAlign: 'left', borderBottom: '1px solid rgba(22,24,29,0.08)', borderRight: '2px solid rgba(22,24,29,0.08)',
                   position: 'sticky', left: 0, zIndex: 2, minWidth: '200px',
                   fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em'
                 }}>
@@ -283,8 +283,8 @@ export default function TicketIntelligence() {
                 </th>
                 {accounts.map((acc) => (
                   <th key={acc.id} style={{
-                    background: 'rgba(255,248,244,0.06)', color: 'rgba(245,237,232,0.38)', padding: '0.65rem 0.9rem',
-                    textAlign: 'center', borderBottom: '1px solid rgba(255,248,244,0.08)', borderRight: '1px solid rgba(255,248,244,0.05)',
+                    background: 'rgba(22,24,29,0.06)', color: '#8A92A0', padding: '0.65rem 0.9rem',
+                    textAlign: 'center', borderBottom: '1px solid rgba(22,24,29,0.08)', borderRight: '1px solid rgba(22,24,29,0.05)',
                     minWidth: '140px', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em'
                   }}>
                     {acc.short_name || acc.name}
@@ -298,9 +298,9 @@ export default function TicketIntelligence() {
                 return (
                   <tr key={ticketType}>
                     <td style={{
-                      padding: '0.5rem 0.9rem', borderBottom: '1px solid rgba(255,248,244,0.05)',
-                      borderRight: '2px solid rgba(255,248,244,0.08)', position: 'sticky', left: 0, zIndex: 1,
-                      background: 'rgba(14,12,11,0.85)', fontWeight: 500, color: '#F5EDE8', fontSize: '0.82rem',
+                      padding: '0.5rem 0.9rem', borderBottom: '1px solid rgba(22,24,29,0.05)',
+                      borderRight: '2px solid rgba(22,24,29,0.08)', position: 'sticky', left: 0, zIndex: 1,
+                      background: 'rgba(255,255,255,0.98)', fontWeight: 500, color: '#16181D', fontSize: '0.82rem',
                       ...(priorityColor ? { borderLeft: `3px solid ${priorityColor}` } : {})
                     }}>
                       {ticketType}
@@ -311,9 +311,9 @@ export default function TicketIntelligence() {
                       const isDirtyCell = dirtyData[acc.id]?.[ticketType] !== undefined
                       return (
                         <td key={acc.id} style={{
-                          padding: '0.4rem 0.6rem', borderBottom: '1px solid rgba(255,248,244,0.05)',
-                          borderRight: '1px solid rgba(255,248,244,0.04)', textAlign: 'center',
-                          background: isDirtyCell ? 'rgba(224,112,85,0.06)' : 'transparent'
+                          padding: '0.4rem 0.6rem', borderBottom: '1px solid rgba(22,24,29,0.05)',
+                          borderRight: '1px solid rgba(22,24,29,0.04)', textAlign: 'center',
+                          background: isDirtyCell ? 'rgba(31,122,69,0.06)' : 'transparent'
                         }}>
                           <div className="ticket-cell-pair">
                             {editMode ? (
@@ -326,9 +326,9 @@ export default function TicketIntelligence() {
                                     value={vol || ''}
                                     placeholder="0"
                                     onChange={(e) => handleCellChange(acc.id, ticketType, 'volume', e.target.value)}
-                                    style={{ background: 'rgba(255,248,244,0.06)', border: '1px solid rgba(255,248,244,0.12)', borderRadius: 'var(--radius)', color: '#F5EDE8', padding: '0.3rem 0.4rem' }}
+                                    style={{ background: 'rgba(22,24,29,0.06)', border: '1px solid rgba(22,24,29,0.12)', borderRadius: 'var(--radius)', color: '#16181D', padding: '0.3rem 0.4rem' }}
                                   />
-                                  <span style={{ fontSize: '0.65rem', color: 'rgba(245,237,232,0.38)' }}>vol</span>
+                                  <span style={{ fontSize: '0.65rem', color: '#8A92A0' }}>vol</span>
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', justifyContent: 'center' }}>
                                   <input
@@ -339,17 +339,17 @@ export default function TicketIntelligence() {
                                     value={eff || ''}
                                     placeholder="0"
                                     onChange={(e) => handleCellChange(acc.id, ticketType, 'effort_hrs', e.target.value)}
-                                    style={{ background: 'rgba(255,248,244,0.06)', border: '1px solid rgba(255,248,244,0.12)', borderRadius: 'var(--radius)', color: '#F5EDE8', padding: '0.3rem 0.4rem' }}
+                                    style={{ background: 'rgba(22,24,29,0.06)', border: '1px solid rgba(22,24,29,0.12)', borderRadius: 'var(--radius)', color: '#16181D', padding: '0.3rem 0.4rem' }}
                                   />
-                                  <span style={{ fontSize: '0.65rem', color: 'rgba(245,237,232,0.38)' }}>h</span>
+                                  <span style={{ fontSize: '0.65rem', color: '#8A92A0' }}>h</span>
                                 </div>
                               </>
                             ) : (
                               <>
-                                <div style={{ fontWeight: 600, color: vol > 0 ? '#F5EDE8' : 'rgba(245,237,232,0.30)', fontSize: '0.85rem' }}>
+                                <div style={{ fontWeight: 600, color: vol > 0 ? '#16181D' : '#5A6170', fontSize: '0.85rem' }}>
                                   {vol > 0 ? vol.toLocaleString() : '—'}
                                 </div>
-                                <div style={{ fontSize: '0.72rem', color: 'rgba(245,237,232,0.50)' }}>
+                                <div style={{ fontSize: '0.72rem', color: '#5A6170' }}>
                                   {eff > 0 ? `${eff}h` : '—'}
                                 </div>
                               </>
@@ -363,11 +363,11 @@ export default function TicketIntelligence() {
               })}
 
               {/* FTE row */}
-              <tr style={{ background: 'rgba(255,248,244,0.04)' }}>
+              <tr style={{ background: 'rgba(22,24,29,0.04)' }}>
                 <td style={{
-                  padding: '0.55rem 0.9rem', borderTop: '2px solid rgba(255,248,244,0.12)',
-                  borderRight: '2px solid rgba(255,248,244,0.08)', position: 'sticky', left: 0,
-                  background: 'rgba(14,12,11,0.90)', fontWeight: 700, color: '#E07055',
+                  padding: '0.55rem 0.9rem', borderTop: '2px solid rgba(22,24,29,0.12)',
+                  borderRight: '2px solid rgba(22,24,29,0.08)', position: 'sticky', left: 0,
+                  background: 'rgba(255,255,255,0.98)', fontWeight: 700, color: '#1F7A45',
                   fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.04em'
                 }}>
                   FTE Equivalent
@@ -381,9 +381,9 @@ export default function TicketIntelligence() {
                   )
                   return (
                     <td key={acc.id} style={{
-                      padding: '0.55rem 0.6rem', borderTop: '2px solid rgba(255,248,244,0.12)',
-                      borderRight: '1px solid rgba(255,248,244,0.04)', textAlign: 'center',
-                      fontWeight: 700, color: '#E07055', fontSize: '0.88rem'
+                      padding: '0.55rem 0.6rem', borderTop: '2px solid rgba(22,24,29,0.12)',
+                      borderRight: '1px solid rgba(22,24,29,0.04)', textAlign: 'center',
+                      fontWeight: 700, color: '#1F7A45', fontSize: '0.88rem'
                     }}>
                       {fte.toFixed(2)}
                     </td>
@@ -397,7 +397,7 @@ export default function TicketIntelligence() {
 
       {/* Per-account summary cards */}
       <div style={{ marginBottom: '1rem' }}>
-        <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'rgba(245,237,232,0.38)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '1rem' }}>
+        <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#8A92A0', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '1rem' }}>
           Account Breakdown
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1rem' }}>
@@ -436,17 +436,17 @@ export default function TicketIntelligence() {
               plugins: {
                 legend: { display: false },
                 tooltip: {
-                  backgroundColor: 'rgba(14,12,11,0.90)',
-                  borderColor: 'rgba(255,248,244,0.12)',
+                  backgroundColor: 'rgba(255,255,255,0.98)',
+                  borderColor: 'rgba(22,24,29,0.12)',
                   borderWidth: 1,
-                  titleColor: '#F5EDE8',
-                  bodyColor: 'rgba(245,237,232,0.70)',
+                  titleColor: '#16181D',
+                  bodyColor: '#16181D',
                   callbacks: { label: (ctx) => ` ${ctx.raw} tickets/mo` }
                 }
               },
               scales: {
-                x: { ticks: { color: 'rgba(245,237,232,0.55)', font: { family: 'Inter', size: 11 } }, grid: { color: 'rgba(255,248,244,0.06)' } },
-                y: { ticks: { color: 'rgba(245,237,232,0.55)', font: { family: 'Inter', size: 11 } }, grid: { color: 'rgba(255,248,244,0.06)' } }
+                x: { ticks: { color: '#5A6170', font: { family: 'Inter', size: 11 } }, grid: { color: 'rgba(22,24,29,0.06)' } },
+                y: { ticks: { color: '#5A6170', font: { family: 'Inter', size: 11 } }, grid: { color: 'rgba(22,24,29,0.06)' } }
               }
             }
 
@@ -456,21 +456,21 @@ export default function TicketIntelligence() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                     <span style={{
                       width: 32, height: 32, borderRadius: 8,
-                      background: 'rgba(224,112,85,0.12)',
+                      background: 'rgba(31,122,69,0.12)',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: '0.75rem', fontWeight: 700, color: '#E07055',
+                      fontSize: '0.75rem', fontWeight: 700, color: '#1F7A45',
                     }}>
                       {acc.name?.[0]?.toUpperCase() || '?'}
                     </span>
-                    <span style={{ fontSize: '0.88rem', fontWeight: 600, color: '#F5EDE8' }}>{acc.name}</span>
+                    <span style={{ fontSize: '0.88rem', fontWeight: 600, color: '#16181D' }}>{acc.name}</span>
                   </div>
-                  <span style={{ fontSize: '1.25rem', fontWeight: 800, color: '#E07055' }}>
+                  <span style={{ fontSize: '1.25rem', fontWeight: 800, color: '#1F7A45' }}>
                     {fte.toFixed(2)} FTE
                   </span>
                 </div>
-                <div style={{ display: 'flex', gap: '1.5rem', fontSize: '0.78rem', color: 'rgba(245,237,232,0.62)' }}>
-                  <span>Total vol: <strong style={{ color: '#F5EDE8' }}>{totalVol.toLocaleString()}</strong>/mo</span>
-                  <span>Total effort: <strong style={{ color: '#DCA563' }}>{totalEffortHrs.toFixed(0)}</strong>h/mo</span>
+                <div style={{ display: 'flex', gap: '1.5rem', fontSize: '0.78rem', color: '#5A6170' }}>
+                  <span>Total vol: <strong style={{ color: '#16181D' }}>{totalVol.toLocaleString()}</strong>/mo</span>
+                  <span>Total effort: <strong style={{ color: '#D9920B' }}>{totalEffortHrs.toFixed(0)}</strong>h/mo</span>
                 </div>
                 {sorted.length > 0 && (
                   <div style={{ height: '120px' }}>
@@ -478,7 +478,7 @@ export default function TicketIntelligence() {
                   </div>
                 )}
                 {sorted.length === 0 && (
-                  <div style={{ height: '60px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(245,237,232,0.30)', fontSize: '0.78rem' }}>
+                  <div style={{ height: '60px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#5A6170', fontSize: '0.78rem' }}>
                     No ticket data entered yet
                   </div>
                 )}
