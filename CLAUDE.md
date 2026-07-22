@@ -113,22 +113,40 @@ Views call `api/client.js` functions → update local state (not Zustand) → re
 
 ---
 
-## Design System
+## Design System — "Calm Ops Console" (light-first, Session 9+)
 
-All styles live in `frontend/src/index.css` as CSS custom properties — no Tailwind, no component library.
+Ported from the `tom-team-tracker` repo, replacing the earlier "Ember Pro" dark
+glassmorphism theme. Light-first (Todoist clarity × Notion restraint). All styles
+live in `frontend/src/index.css` as CSS custom properties.
 
-Key variables: `--bg`, `--surface`, `--surface2/3/4`, `--border`, `--border-med`, `--txt`, `--txt-muted`, `--txt-faint`, `--teal`, `--radius`
+**Color semantics (important):**
+- **Green** is primary / active / selection (`--coral` and its alias `--teal` both
+  resolve to green `#1F7A45` — the historical CIS variable names were kept so markup
+  didn't change; they no longer mean coral/teal).
+- **Red is reserved for danger only** (`--red` `#C53D30`) — never decorative.
+- **Amber** = warnings (`--amber` `#B26B00`).
+- **Charcoal sidebar rail** (`--sidebar-bg` `#1E2128`) with neon-green (`#4ADE80`)
+  active states — theme-constant, stays dark even in light mode. Hardcoded inline in
+  `Sidebar.jsx`, not via theme tokens.
 
-Chart palette (purple monochromatic, Session 8+):
+Canvas `--bg` `#F7F7F8` · surfaces white `--surface` `#FFFFFF` · ink `--txt` `#16181D`,
+`--txt-muted` `#5A6170`, `--txt-faint` `#8A92A0`. No backdrop-filter / glassmorphism —
+the `.glass*` utility classes were kept by name but now render as solid paper cards.
+
+A `html.dark` parity block exists in `index.css` (warm Notion-dark) but **no toggle is
+wired yet** — the app is light-only for now.
+
+Chart palette (Calm Ops analogous blue→green ramp + towers):
 ```js
-['#2e1065', '#4c1d95', '#5b21b6', '#6d28d9', '#7c3aed', '#8b5cf6', '#a78bfa', '#c4b5fd']
+['#4A77A8', '#5891AE', '#67A9B0', '#7BBCAE', '#93CBAA', '#6366F1', '#8B5CF6', '#0EA5E9']
 ```
 
-Provider colors: AWS = `#f97316` (orange), Azure = `#7c3aed` (purple)
+Provider colors: AWS = `#f97316` (orange, kept as brand), Azure = `#3F86C4` (blue).
 
 Layout utilities: `.bento-2col`, `.bento-3col`, `.bento-4col`, `.bento-span-2`, `.chart-card`, `.chart-grid`, `.chart-empty`
 
-Font: Poppins (400/500/600/700/800) via Google Fonts in `frontend/index.html`.
+Font: **Hanken Grotesk** (400/500/600/700/800) + **IBM Plex Mono** via Google Fonts in
+`frontend/index.html`.
 
 ---
 
