@@ -574,7 +574,7 @@ function AutomationCard({ auto, editMode, onEdit, onDelete }) {
             <span key={name} style={{
               fontSize: '0.7rem', padding: '0.15rem 0.55rem', borderRadius: '20px',
               background: 'var(--coral-dim)', color: 'var(--coral-light)',
-              border: '1px solid rgba(224,112,85,0.30)', fontWeight: 500
+              border: '1px solid rgba(31,122,69,0.30)', fontWeight: 500
             }}>
               {name}
             </span>

@@ -51,14 +51,14 @@ const TICKET_TYPES = [
 ]
 
 const SKILL_LEVEL_META = {
-  l1:  { label: 'L1 Ops',  color: 'rgba(82,212,138,0.75)'   },
-  l2:  { label: 'L2 Ops',  color: 'rgba(91,143,224,0.75)'   },
-  l3:  { label: 'L3 Eng',  color: 'rgba(224,112,85,0.75)'   },
-  sme: { label: 'SME',     color: 'rgba(200,137,60,0.85)'   }
+  l1:  { label: 'L1 Ops',  color: 'rgba(31,122,69,0.75)'   },
+  l2:  { label: 'L2 Ops',  color: 'rgba(63,134,196,0.75)'   },
+  l3:  { label: 'L3 Eng',  color: 'rgba(31,122,69,0.75)'   },
+  sme: { label: 'SME',     color: 'rgba(178,107,0,0.85)'   }
 }
 
 // Warm palette for charts
-const WARM_PALETTE = ['#E07055','#C8893C','#F08872','#DCA563','#A8432A','#966010','#F4A58A','#E8C088']
+const WARM_PALETTE = ['#4A77A8','#5891AE','#67A9B0','#7BBCAE','#93CBAA','#6366F1','#8B5CF6','#0EA5E9']
 
 // ── Category Toggle Card ────────────────────────────────────
 function CategoryCard({ category, activities, selectedActivities, onToggleCategory, onToggleActivity }) {
@@ -76,8 +76,8 @@ function CategoryCard({ category, activities, selectedActivities, onToggleCatego
 
   return (
     <div style={{
-      background: selectedCount > 0 ? 'rgba(224,112,85,0.06)' : 'rgba(255,248,244,0.03)',
-      border: `1px solid ${selectedCount > 0 ? 'rgba(224,112,85,0.20)' : 'rgba(255,248,244,0.08)'}`,
+      background: selectedCount > 0 ? 'rgba(31,122,69,0.06)' : 'rgba(22,24,29,0.03)',
+      border: `1px solid ${selectedCount > 0 ? 'rgba(31,122,69,0.20)' : 'rgba(22,24,29,0.08)'}`,
       borderRadius: 'var(--radius-lg)',
       overflow: 'hidden',
       transition: 'all 0.15s',
@@ -89,20 +89,20 @@ function CategoryCard({ category, activities, selectedActivities, onToggleCatego
         {/* Checkbox */}
         <div style={{
           width: 16, height: 16, borderRadius: 4, flexShrink: 0,
-          border: `1.5px solid ${allSelected ? '#E07055' : someSelected ? '#E07055' : 'rgba(255,248,244,0.20)'}`,
-          background: allSelected ? '#E07055' : someSelected ? 'rgba(224,112,85,0.14)' : 'transparent',
+          border: `1.5px solid ${allSelected ? '#1F7A45' : someSelected ? '#1F7A45' : 'rgba(22,24,29,0.20)'}`,
+          background: allSelected ? '#1F7A45' : someSelected ? 'rgba(31,122,69,0.14)' : 'transparent',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           transition: 'all 0.15s'
         }}>
           {allSelected && <span style={{ color: '#fff', fontSize: '0.65rem', fontWeight: 900 }}>✓</span>}
-          {someSelected && !allSelected && <span style={{ color: '#E07055', fontSize: '0.65rem', fontWeight: 900 }}>−</span>}
+          {someSelected && !allSelected && <span style={{ color: '#1F7A45', fontSize: '0.65rem', fontWeight: 900 }}>−</span>}
         </div>
 
         <span style={{ fontSize: '0.85rem', flexShrink: 0 }}>{icon}</span>
         <span style={{
           flex: 1, minWidth: 0,
           fontSize: '0.75rem', fontWeight: 600,
-          color: selectedCount > 0 ? '#F5EDE8' : 'rgba(245,237,232,0.62)',
+          color: selectedCount > 0 ? '#16181D' : '#5A6170',
           whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
           lineHeight: 1,
         }}>
@@ -113,9 +113,9 @@ function CategoryCard({ category, activities, selectedActivities, onToggleCatego
         <span style={{
           fontSize: '0.68rem', fontWeight: 700, padding: '0.1rem 0.4rem',
           borderRadius: '99px',
-          background: selectedCount > 0 ? 'rgba(224,112,85,0.14)' : 'rgba(255,248,244,0.06)',
-          color: selectedCount > 0 ? '#F08872' : 'rgba(245,237,232,0.38)',
-          border: selectedCount > 0 ? '1px solid rgba(224,112,85,0.25)' : '1px solid rgba(255,248,244,0.08)',
+          background: selectedCount > 0 ? 'rgba(31,122,69,0.14)' : 'rgba(22,24,29,0.06)',
+          color: selectedCount > 0 ? '#2E9C5B' : '#8A92A0',
+          border: selectedCount > 0 ? '1px solid rgba(31,122,69,0.25)' : '1px solid rgba(22,24,29,0.08)',
           minWidth: 28, textAlign: 'center', flexShrink: 0,
         }}>
           {selectedCount}/{activities.length}
@@ -126,7 +126,7 @@ function CategoryCard({ category, activities, selectedActivities, onToggleCatego
           onClick={(e) => { e.stopPropagation(); setExpanded((v) => !v) }}
           style={{
             background: 'none', border: 'none', cursor: 'pointer',
-            color: 'rgba(245,237,232,0.38)', fontSize: '0.65rem', padding: '0 0 0 0.25rem',
+            color: '#8A92A0', fontSize: '0.65rem', padding: '0 0 0 0.25rem',
             transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
             transition: 'transform 0.2s', flexShrink: 0
           }}
@@ -136,11 +136,11 @@ function CategoryCard({ category, activities, selectedActivities, onToggleCatego
       </div>
 
       {expanded && (
-        <div style={{ borderTop: '1px solid rgba(255,248,244,0.06)' }}>
+        <div style={{ borderTop: '1px solid rgba(22,24,29,0.06)' }}>
           {/* Complexity breakdown */}
-          <div style={{ padding: '0.3rem 0.65rem', display: 'flex', gap: '0.3rem', flexWrap: 'wrap', borderBottom: '1px solid rgba(255,248,244,0.05)' }}>
+          <div style={{ padding: '0.3rem 0.65rem', display: 'flex', gap: '0.3rem', flexWrap: 'wrap', borderBottom: '1px solid rgba(22,24,29,0.05)' }}>
             {Object.entries(complexityCount).map(([cplx, cnt]) => (
-              <span key={cplx} style={{ fontSize: '0.64rem', padding: '0.08rem 0.35rem', borderRadius: '99px', background: 'rgba(255,248,244,0.06)', color: 'rgba(245,237,232,0.38)', border: '1px solid rgba(255,248,244,0.08)' }}>
+              <span key={cplx} style={{ fontSize: '0.64rem', padding: '0.08rem 0.35rem', borderRadius: '99px', background: 'rgba(22,24,29,0.06)', color: '#8A92A0', border: '1px solid rgba(22,24,29,0.08)' }}>
                 {cplx} ×{cnt}
               </span>
             ))}
@@ -148,21 +148,21 @@ function CategoryCard({ category, activities, selectedActivities, onToggleCatego
           {activities.map((a) => (
             <div
               key={a.id}
-              style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.35rem 0.65rem', cursor: 'pointer', borderBottom: '1px solid rgba(255,248,244,0.04)' }}
+              style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.35rem 0.65rem', cursor: 'pointer', borderBottom: '1px solid rgba(22,24,29,0.04)' }}
               onClick={() => onToggleActivity(a.id)}
             >
               <div style={{
                 width: 13, height: 13, borderRadius: 3, flexShrink: 0,
-                border: `1.5px solid ${selectedActivities.has(a.id) ? '#E07055' : 'rgba(255,248,244,0.20)'}`,
-                background: selectedActivities.has(a.id) ? '#E07055' : 'transparent',
+                border: `1.5px solid ${selectedActivities.has(a.id) ? '#1F7A45' : 'rgba(22,24,29,0.20)'}`,
+                background: selectedActivities.has(a.id) ? '#1F7A45' : 'transparent',
                 display: 'flex', alignItems: 'center', justifyContent: 'center'
               }}>
                 {selectedActivities.has(a.id) && <span style={{ color: '#fff', fontSize: '0.55rem', fontWeight: 900 }}>✓</span>}
               </div>
-              <span style={{ fontSize: '0.76rem', color: selectedActivities.has(a.id) ? '#F5EDE8' : 'rgba(245,237,232,0.55)', flex: 1, lineHeight: 1.35 }}>
+              <span style={{ fontSize: '0.76rem', color: selectedActivities.has(a.id) ? '#16181D' : '#5A6170', flex: 1, lineHeight: 1.35 }}>
                 {a.name}
               </span>
-              <span style={{ fontSize: '0.62rem', padding: '0.05rem 0.3rem', borderRadius: '4px', background: 'rgba(255,248,244,0.06)', color: 'rgba(245,237,232,0.38)', flexShrink: 0 }}>
+              <span style={{ fontSize: '0.62rem', padding: '0.05rem 0.3rem', borderRadius: '4px', background: 'rgba(22,24,29,0.06)', color: '#8A92A0', flexShrink: 0 }}>
                 {a.complexity}
               </span>
             </div>
@@ -177,20 +177,20 @@ function CategoryCard({ category, activities, selectedActivities, onToggleCatego
 function StepCard({ step, title, badge, children }) {
   return (
     <div className="glass" style={{ borderRadius: 'var(--radius-lg)', padding: '1.5rem', marginBottom: '0.75rem' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.9rem', paddingBottom: '0.75rem', borderBottom: '1px solid rgba(255,248,244,0.08)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.9rem', paddingBottom: '0.75rem', borderBottom: '1px solid rgba(22,24,29,0.08)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
           <div style={{
             width: 22, height: 22, borderRadius: '50%',
-            background: 'rgba(224,112,85,0.14)', border: '1.5px solid rgba(224,112,85,0.30)',
+            background: 'rgba(31,122,69,0.14)', border: '1.5px solid rgba(31,122,69,0.30)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: '0.65rem', fontWeight: 800, color: '#F08872', flexShrink: 0,
+            fontSize: '0.65rem', fontWeight: 800, color: '#2E9C5B', flexShrink: 0,
           }}>
             {step}
           </div>
-          <span style={{ fontSize: '0.9375rem', fontWeight: 600, color: '#F5EDE8' }}>{title}</span>
+          <span style={{ fontSize: '0.9375rem', fontWeight: 600, color: '#16181D' }}>{title}</span>
         </div>
         {badge && (
-          <span style={{ fontSize: '0.68rem', color: 'rgba(245,237,232,0.38)' }}>
+          <span style={{ fontSize: '0.68rem', color: '#8A92A0' }}>
             {badge}
           </span>
         )}
@@ -335,10 +335,10 @@ export default function ContractEstimator() {
 
   // Shared input style
   const inputStyle = {
-    background: 'rgba(255,248,244,0.06)',
-    border: '1px solid rgba(255,248,244,0.14)',
+    background: 'rgba(22,24,29,0.06)',
+    border: '1px solid rgba(22,24,29,0.14)',
     borderRadius: 'var(--radius)',
-    color: '#F5EDE8',
+    color: '#16181D',
     padding: '0.5rem 0.75rem',
     width: '100%',
     fontSize: '0.875rem',
@@ -355,7 +355,7 @@ export default function ContractEstimator() {
           <div className="glass-coral" style={{ width: 44, height: 44, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem' }}>📊</div>
           <div>
             <h1 className="gradient-text" style={{ fontSize: '1.875rem', fontWeight: 700, margin: 0 }}>Contract Estimator</h1>
-            <p style={{ color: 'rgba(245,237,232,0.62)', fontSize: '0.875rem', marginTop: '0.125rem' }}>FTE and cost estimation for cloud operations</p>
+            <p style={{ color: '#5A6170', fontSize: '0.875rem', marginTop: '0.125rem' }}>FTE and cost estimation for cloud operations</p>
           </div>
         </div>
       </div>
@@ -368,13 +368,13 @@ export default function ContractEstimator() {
           {/* Step 1 — Account Profile */}
           <StepCard step="1" title="Account Profile">
             <div className="form-group" style={{ marginBottom: '0.75rem' }}>
-              <label style={{ fontSize: '0.78rem', fontWeight: 600, color: 'rgba(245,237,232,0.62)', display: 'block', marginBottom: '0.35rem' }}>Account Name</label>
+              <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#5A6170', display: 'block', marginBottom: '0.35rem' }}>Account Name</label>
               <input style={inputStyle} value={accountName}
                 onChange={(e) => { setAccountName(e.target.value); dirty() }}
                 placeholder="e.g. Contoso Ltd" />
             </div>
             <div className="form-group" style={{ marginBottom: 0 }}>
-              <label style={{ fontSize: '0.78rem', fontWeight: 600, color: 'rgba(245,237,232,0.62)', display: 'block', marginBottom: '0.35rem' }}>Primary Cloud</label>
+              <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#5A6170', display: 'block', marginBottom: '0.35rem' }}>Primary Cloud</label>
               <select style={inputStyle} value={primaryCloud}
                 onChange={(e) => { setPrimaryCloud(e.target.value); dirty() }}>
                 <option>AWS</option>
@@ -390,15 +390,15 @@ export default function ContractEstimator() {
               .filter((c) => primaryCloud === 'Both' || primaryCloud === c)
               .map((cloud) => (
                 <div key={cloud} style={{ marginBottom: '0.75rem' }}>
-                  <div style={{ fontSize: '0.68rem', fontWeight: 700, color: cloud === 'AWS' ? '#f97316' : '#5b8fe0', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '0.4rem' }}>
+                  <div style={{ fontSize: '0.68rem', fontWeight: 700, color: cloud === 'AWS' ? '#f97316' : '#3F86C4', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '0.4rem' }}>
                     {cloud}
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 80px', gap: '0.3rem 0.5rem', alignItems: 'center' }}>
                     {CLOUD_RESOURCES.filter((r) => r.cloud === cloud).map((r) => (
                       <React.Fragment key={r.id}>
-                        <label style={{ fontSize: '0.8rem', color: 'rgba(245,237,232,0.62)', lineHeight: 1.2 }}>{r.label}</label>
+                        <label style={{ fontSize: '0.8rem', color: '#5A6170', lineHeight: 1.2 }}>{r.label}</label>
                         <input className="num-input" type="number" min="0"
-                          style={{ width: '100%', background: 'rgba(255,248,244,0.06)', border: '1px solid rgba(255,248,244,0.12)', borderRadius: 'var(--radius)', color: '#F5EDE8', padding: '0.3rem 0.5rem' }}
+                          style={{ width: '100%', background: 'rgba(22,24,29,0.06)', border: '1px solid rgba(22,24,29,0.12)', borderRadius: 'var(--radius)', color: '#16181D', padding: '0.3rem 0.5rem' }}
                           value={cloudEstate[r.id] || ''} placeholder="0"
                           onChange={(e) => {
                             setCloudEstate((p) => ({ ...p, [r.id]: parseInt(e.target.value) || 0 }))
@@ -418,11 +418,11 @@ export default function ContractEstimator() {
             {/* Quick actions */}
             <div style={{ display: 'flex', gap: '0.35rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
               <button
-                style={{ background: 'rgba(224,112,85,0.14)', border: '1px solid rgba(224,112,85,0.25)', color: '#F08872', borderRadius: 'var(--radius)', padding: '0.25rem 0.6rem', fontSize: '0.73rem', cursor: 'pointer', fontWeight: 500 }}
+                style={{ background: 'rgba(31,122,69,0.14)', border: '1px solid rgba(31,122,69,0.25)', color: '#2E9C5B', borderRadius: 'var(--radius)', padding: '0.25rem 0.6rem', fontSize: '0.73rem', cursor: 'pointer', fontWeight: 500 }}
                 onClick={selectAll}
               >Select All</button>
               <button
-                style={{ background: 'rgba(255,248,244,0.06)', border: '1px solid rgba(255,248,244,0.10)', color: 'rgba(245,237,232,0.62)', borderRadius: 'var(--radius)', padding: '0.25rem 0.6rem', fontSize: '0.73rem', cursor: 'pointer' }}
+                style={{ background: 'rgba(22,24,29,0.06)', border: '1px solid rgba(22,24,29,0.10)', color: '#5A6170', borderRadius: 'var(--radius)', padding: '0.25rem 0.6rem', fontSize: '0.73rem', cursor: 'pointer' }}
                 onClick={clearAll}
               >Clear All</button>
             </div>
@@ -449,9 +449,9 @@ export default function ContractEstimator() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 80px', gap: '0.3rem 0.5rem', alignItems: 'center' }}>
               {TICKET_TYPES.map((t) => (
                 <React.Fragment key={t}>
-                  <label style={{ fontSize: '0.78rem', color: 'rgba(245,237,232,0.62)', lineHeight: 1.2 }}>{t}</label>
+                  <label style={{ fontSize: '0.78rem', color: '#5A6170', lineHeight: 1.2 }}>{t}</label>
                   <input className="num-input" type="number" min="0"
-                    style={{ width: '100%', background: 'rgba(255,248,244,0.06)', border: '1px solid rgba(255,248,244,0.12)', borderRadius: 'var(--radius)', color: '#F5EDE8', padding: '0.3rem 0.5rem' }}
+                    style={{ width: '100%', background: 'rgba(22,24,29,0.06)', border: '1px solid rgba(22,24,29,0.12)', borderRadius: 'var(--radius)', color: '#16181D', padding: '0.3rem 0.5rem' }}
                     value={ticketVols[t] || ''} placeholder="0"
                     onChange={(e) => {
                       setTicketVols((p) => ({ ...p, [t]: parseInt(e.target.value) || 0 }))
@@ -466,15 +466,15 @@ export default function ContractEstimator() {
           <StepCard step="5" title="Automation Coverage">
             <div className="form-group" style={{ marginBottom: 0 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                <label style={{ fontSize: '0.78rem', fontWeight: 600, color: 'rgba(245,237,232,0.62)' }}>Automation offset</label>
-                <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#E07055' }}>
+                <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#5A6170' }}>Automation offset</label>
+                <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#1F7A45' }}>
                   {automationPct}%
                 </span>
               </div>
               <input type="range" min="0" max="100" value={automationPct}
                 onChange={(e) => { setAutomationPct(parseInt(e.target.value)); dirty() }}
-                style={{ width: '100%', accentColor: '#E07055', cursor: 'pointer' }} />
-              <p style={{ fontSize: '0.72rem', color: 'rgba(245,237,232,0.38)', marginTop: '0.35rem' }}>
+                style={{ width: '100%', accentColor: '#1F7A45', cursor: 'pointer' }} />
+              <p style={{ fontSize: '0.72rem', color: '#8A92A0', marginTop: '0.35rem' }}>
                 Reduces activity &amp; cloud FTE by this percentage, reflecting automation already in place.
               </p>
             </div>
@@ -485,7 +485,7 @@ export default function ContractEstimator() {
             <button
               style={{
                 width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center',
-                background: 'var(--coral-dim)', border: '1px solid rgba(224,112,85,0.30)',
+                background: 'var(--coral-dim)', border: '1px solid rgba(31,122,69,0.30)',
                 color: 'var(--coral-light)', borderRadius: 'var(--radius)',
                 padding: '0.75rem 1rem', fontSize: '0.88rem', fontWeight: 700, cursor: 'pointer',
               }}
@@ -499,7 +499,7 @@ export default function ContractEstimator() {
                   : '⚡  Calculate Estimate'}
             </button>
             {isDirty && hasCalculated && (
-              <div style={{ marginTop: '0.35rem', textAlign: 'center', fontSize: '0.7rem', color: 'rgba(200,137,60,0.9)', opacity: 0.9 }}>
+              <div style={{ marginTop: '0.35rem', textAlign: 'center', fontSize: '0.7rem', color: 'rgba(178,107,0,0.9)', opacity: 0.9 }}>
                 ⚠ Form changed — click Recalculate to update
               </div>
             )}
@@ -509,9 +509,9 @@ export default function ContractEstimator() {
         {/* RIGHT PANEL */}
         <div className="results-panel">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.1rem' }}>
-            <h2 style={{ fontSize: '1.05rem', color: '#F5EDE8' }}>Estimate Results</h2>
+            <h2 style={{ fontSize: '1.05rem', color: '#16181D' }}>Estimate Results</h2>
             <button
-              style={{ background: 'rgba(255,248,244,0.06)', border: '1px solid rgba(255,248,244,0.10)', color: 'rgba(245,237,232,0.62)', borderRadius: 'var(--radius)', padding: '0.4rem 0.85rem', fontSize: '0.78rem', cursor: 'pointer' }}
+              style={{ background: 'rgba(22,24,29,0.06)', border: '1px solid rgba(22,24,29,0.10)', color: '#5A6170', borderRadius: 'var(--radius)', padding: '0.4rem 0.85rem', fontSize: '0.78rem', cursor: 'pointer' }}
               onClick={handleExport} disabled={!estimate || estimateLoading}>
               ↓ Export HTML
             </button>
@@ -521,22 +521,22 @@ export default function ContractEstimator() {
           {!hasCalculated && !estimateLoading && (
             <div className="glass" style={{ borderRadius: 'var(--radius-lg)', textAlign: 'center', padding: '4rem 2rem' }}>
               <div style={{ fontSize: '2.5rem', marginBottom: '1rem', opacity: 0.4 }}>⚙️</div>
-              <p style={{ fontSize: '0.88rem', marginBottom: '0.3rem', color: 'rgba(245,237,232,0.62)' }}>Configure the form on the left,</p>
-              <p style={{ fontSize: '0.88rem', color: 'rgba(245,237,232,0.62)' }}>then click <strong style={{ color: '#F08872' }}>Calculate Estimate</strong>.</p>
+              <p style={{ fontSize: '0.88rem', marginBottom: '0.3rem', color: '#5A6170' }}>Configure the form on the left,</p>
+              <p style={{ fontSize: '0.88rem', color: '#5A6170' }}>then click <strong style={{ color: '#2E9C5B' }}>Calculate Estimate</strong>.</p>
             </div>
           )}
 
           {/* Spinner */}
           {estimateLoading && (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '4rem', gap: '1rem', color: 'rgba(245,237,232,0.62)' }}>
-              <div style={{ width: '28px', height: '28px', border: '3px solid rgba(255,248,244,0.12)', borderTop: '3px solid #E07055', borderRadius: '50%', animation: 'spin 0.75s linear infinite' }} />
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '4rem', gap: '1rem', color: '#5A6170' }}>
+              <div style={{ width: '28px', height: '28px', border: '3px solid rgba(22,24,29,0.12)', borderTop: '3px solid #1F7A45', borderRadius: '50%', animation: 'spin 0.75s linear infinite' }} />
               <span style={{ fontSize: '0.85rem' }}>Calculating FTE estimate…</span>
             </div>
           )}
 
           {/* Stale warning */}
           {estimate && isDirty && !estimateLoading && (
-            <div style={{ background: 'rgba(200,137,60,0.08)', border: '1px solid rgba(200,137,60,0.25)', borderRadius: 'var(--radius)', padding: '0.5rem 0.85rem', marginBottom: '1rem', fontSize: '0.78rem', color: 'rgba(220,165,99,0.9)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <div style={{ background: 'rgba(178,107,0,0.08)', border: '1px solid rgba(178,107,0,0.25)', borderRadius: 'var(--radius)', padding: '0.5rem 0.85rem', marginBottom: '1rem', fontSize: '0.78rem', color: 'rgba(220,165,99,0.9)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               ⚠ Form changed — click <strong>Recalculate</strong> to update.
             </div>
           )}
@@ -547,28 +547,28 @@ export default function ContractEstimator() {
 
               {/* Hero FTE card */}
               <div className="glass" style={{ marginBottom: '1rem', borderRadius: 'var(--radius-lg)', padding: '1.25rem', position: 'relative', overflow: 'hidden' }}>
-                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: 'linear-gradient(90deg, #E07055, #C8893C)', borderRadius: '12px 12px 0 0' }} />
+                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: 'linear-gradient(90deg, #1F7A45, #B26B00)', borderRadius: '12px 12px 0 0' }} />
                 <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
                   <div>
-                    <div style={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'rgba(245,237,232,0.38)', marginBottom: '0.35rem' }}>
+                    <div style={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#8A92A0', marginBottom: '0.35rem' }}>
                       Estimated FTE Required
                     </div>
                     <div className="gradient-text" style={{ fontSize: '3rem', fontWeight: 700, lineHeight: 1 }}>
                       {typeof estimate.total_fte === 'number' ? estimate.total_fte.toFixed(1) : '—'}
                     </div>
                     {estimate.confidence_low != null && (
-                      <div style={{ fontSize: '0.78rem', color: 'rgba(245,237,232,0.50)', marginTop: '0.3rem' }}>
+                      <div style={{ fontSize: '0.78rem', color: '#5A6170', marginTop: '0.3rem' }}>
                         Range: {estimate.confidence_low.toFixed(1)} – {estimate.confidence_high.toFixed(1)} FTE
                       </div>
                     )}
                   </div>
                   <div style={{ textAlign: 'right', paddingBottom: '0.2rem' }}>
                     {accountName && (
-                      <div style={{ fontSize: '1rem', fontWeight: 700, color: '#F5EDE8' }}>
+                      <div style={{ fontSize: '1rem', fontWeight: 700, color: '#16181D' }}>
                         {accountName}
                       </div>
                     )}
-                    <div style={{ fontSize: '0.72rem', color: 'rgba(245,237,232,0.38)', marginTop: '0.15rem' }}>
+                    <div style={{ fontSize: '0.72rem', color: '#8A92A0', marginTop: '0.15rem' }}>
                       {primaryCloud} · {selectedActivities.size} activities
                     </div>
                   </div>
@@ -578,46 +578,46 @@ export default function ContractEstimator() {
               {/* Breakdown */}
               {estimate.breakdown && (
                 <div className="glass" style={{ marginBottom: '1rem', borderRadius: 'var(--radius-lg)', padding: '1.25rem' }}>
-                  <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'rgba(245,237,232,0.38)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '1rem' }}>FTE Breakdown</div>
+                  <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#8A92A0', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '1rem' }}>FTE Breakdown</div>
                   <div style={{ height: '180px', marginBottom: '1rem' }}>
                     <Bar
                       data={{
                         labels: ['FTE Components'],
                         datasets: [
-                          { label: 'Activities',   data: [estimate.breakdown.activity_fte || 0],               backgroundColor: '#E07055', borderRadius: 4 },
-                          { label: 'Cloud Estate', data: [estimate.breakdown.cloud_fte || 0],                  backgroundColor: '#C8893C', borderRadius: 4 },
-                          { label: 'Tickets',      data: [estimate.breakdown.ticket_fte || 0],                 backgroundColor: '#5b8fe0', borderRadius: 4 },
-                          { label: 'Overhead',     data: [estimate.breakdown.overhead_fte || 0],               backgroundColor: 'rgba(245,237,232,0.25)', borderRadius: 4 },
-                          { label: '− Automation', data: [-(estimate.breakdown.automation_savings_fte || 0)],  backgroundColor: 'rgba(224,87,87,0.60)', borderRadius: 4 }
+                          { label: 'Activities',   data: [estimate.breakdown.activity_fte || 0],               backgroundColor: '#1F7A45', borderRadius: 4 },
+                          { label: 'Cloud Estate', data: [estimate.breakdown.cloud_fte || 0],                  backgroundColor: '#B26B00', borderRadius: 4 },
+                          { label: 'Tickets',      data: [estimate.breakdown.ticket_fte || 0],                 backgroundColor: '#3F86C4', borderRadius: 4 },
+                          { label: 'Overhead',     data: [estimate.breakdown.overhead_fte || 0],               backgroundColor: '#5A6170', borderRadius: 4 },
+                          { label: '− Automation', data: [-(estimate.breakdown.automation_savings_fte || 0)],  backgroundColor: 'rgba(220,76,62,0.60)', borderRadius: 4 }
                         ]
                       }}
                       options={{
                         responsive: true, maintainAspectRatio: false, indexAxis: 'y',
                         plugins: {
-                          legend: { position: 'bottom', labels: { color: 'rgba(245,237,232,0.62)', font: { size: 10, family: 'Inter' }, boxWidth: 10, padding: 12 } },
+                          legend: { position: 'bottom', labels: { color: '#5A6170', font: { size: 10, family: 'Inter' }, boxWidth: 10, padding: 12 } },
                           tooltip: {
-                            backgroundColor: 'rgba(14,12,11,0.90)', borderColor: 'rgba(255,248,244,0.12)', borderWidth: 1,
-                            titleColor: '#F5EDE8', bodyColor: 'rgba(245,237,232,0.70)',
+                            backgroundColor: 'rgba(255,255,255,0.98)', borderColor: 'rgba(22,24,29,0.12)', borderWidth: 1,
+                            titleColor: '#16181D', bodyColor: '#16181D',
                             callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${Math.abs(ctx.raw).toFixed(2)} FTE` }
                           }
                         },
                         scales: {
-                          x: { stacked: true, ticks: { color: 'rgba(245,237,232,0.55)', font: { family: 'Inter', size: 11 }, callback: (v) => Math.abs(v).toFixed(1) }, grid: { color: 'rgba(255,248,244,0.06)' } },
-                          y: { stacked: true, ticks: { color: 'rgba(245,237,232,0.55)', font: { family: 'Inter', size: 11 } }, grid: { color: 'rgba(255,248,244,0.06)' } }
+                          x: { stacked: true, ticks: { color: '#5A6170', font: { family: 'Inter', size: 11 }, callback: (v) => Math.abs(v).toFixed(1) }, grid: { color: 'rgba(22,24,29,0.06)' } },
+                          y: { stacked: true, ticks: { color: '#5A6170', font: { family: 'Inter', size: 11 } }, grid: { color: 'rgba(22,24,29,0.06)' } }
                         }
                       }}
                     />
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.25rem 1.5rem' }}>
                     {[
-                      { label: 'Activities',    value: estimate.breakdown.activity_fte,             color: '#E07055'  },
-                      { label: 'Cloud Estate',  value: estimate.breakdown.cloud_fte,                color: '#C8893C'  },
-                      { label: 'Tickets',       value: estimate.breakdown.ticket_fte,               color: '#5b8fe0'  },
-                      { label: 'Overhead',      value: estimate.breakdown.overhead_fte,             color: 'rgba(245,237,232,0.45)' },
-                      { label: '− Automation',  value: -(estimate.breakdown.automation_savings_fte || 0), color: 'rgba(224,87,87,0.9)' }
+                      { label: 'Activities',    value: estimate.breakdown.activity_fte,             color: '#1F7A45'  },
+                      { label: 'Cloud Estate',  value: estimate.breakdown.cloud_fte,                color: '#B26B00'  },
+                      { label: 'Tickets',       value: estimate.breakdown.ticket_fte,               color: '#3F86C4'  },
+                      { label: 'Overhead',      value: estimate.breakdown.overhead_fte,             color: '#5A6170' },
+                      { label: '− Automation',  value: -(estimate.breakdown.automation_savings_fte || 0), color: 'rgba(220,76,62,0.9)' }
                     ].map(({ label, value, color }) => (
-                      <div key={label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', padding: '0.2rem 0', borderBottom: '1px solid rgba(255,248,244,0.05)' }}>
-                        <span style={{ color: 'rgba(245,237,232,0.62)' }}>{label}</span>
+                      <div key={label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', padding: '0.2rem 0', borderBottom: '1px solid rgba(22,24,29,0.05)' }}>
+                        <span style={{ color: '#5A6170' }}>{label}</span>
                         <span style={{ color, fontWeight: 600 }}>
                           {value != null ? (value >= 0 ? '+' : '') + Number(value).toFixed(2) : '—'}
                         </span>
@@ -630,7 +630,7 @@ export default function ContractEstimator() {
               {/* Skill Mix */}
               {skillMixEntries.length > 0 && (
                 <div className="glass" style={{ marginBottom: '1rem', borderRadius: 'var(--radius-lg)', padding: '1.25rem' }}>
-                  <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'rgba(245,237,232,0.38)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '1rem' }}>Recommended Skill Mix</div>
+                  <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#8A92A0', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '1rem' }}>Recommended Skill Mix</div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
                     <div style={{ width: '130px', height: '130px', flexShrink: 0 }}>
                       <Doughnut
@@ -638,8 +638,8 @@ export default function ContractEstimator() {
                           labels: skillMixEntries.map(([k]) => SKILL_LEVEL_META[k]?.label || k.toUpperCase()),
                           datasets: [{
                             data: skillMixEntries.map(([, v]) => v),
-                            backgroundColor: skillMixEntries.map(([k]) => SKILL_LEVEL_META[k]?.color || 'rgba(245,237,232,0.25)'),
-                            borderWidth: 2, borderColor: 'rgba(14,12,11,0.80)'
+                            backgroundColor: skillMixEntries.map(([k]) => SKILL_LEVEL_META[k]?.color || '#5A6170'),
+                            borderWidth: 2, borderColor: 'rgba(255,255,255,0.98)'
                           }]
                         }}
                         options={{
@@ -647,8 +647,8 @@ export default function ContractEstimator() {
                           plugins: {
                             legend: { display: false },
                             tooltip: {
-                              backgroundColor: 'rgba(14,12,11,0.90)', borderColor: 'rgba(255,248,244,0.12)', borderWidth: 1,
-                              titleColor: '#F5EDE8', bodyColor: 'rgba(245,237,232,0.70)',
+                              backgroundColor: 'rgba(255,255,255,0.98)', borderColor: 'rgba(22,24,29,0.12)', borderWidth: 1,
+                              titleColor: '#16181D', bodyColor: '#16181D',
                               callbacks: { label: (ctx) => ` ${ctx.label}: ${Number(ctx.raw).toFixed(2)} FTE` }
                             }
                           }
@@ -657,28 +657,28 @@ export default function ContractEstimator() {
                     </div>
                     <div style={{ flex: 1 }}>
                       {skillMixEntries.map(([key, fte]) => {
-                        const meta = SKILL_LEVEL_META[key] || { label: key.toUpperCase(), color: 'rgba(245,237,232,0.38)' }
+                        const meta = SKILL_LEVEL_META[key] || { label: key.toUpperCase(), color: '#8A92A0' }
                         const pct  = estimate.total_fte > 0 ? (fte / estimate.total_fte * 100).toFixed(0) : 0
                         return (
                           <div key={key} style={{ marginBottom: '0.55rem' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.82rem', marginBottom: '0.2rem' }}>
-                              <span style={{ color: 'rgba(245,237,232,0.62)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                              <span style={{ color: '#5A6170', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                                 <span style={{ display: 'inline-block', width: '9px', height: '9px', borderRadius: '2px', background: meta.color, flexShrink: 0 }} />
                                 {meta.label}
                               </span>
-                              <span style={{ color: '#F5EDE8', fontWeight: 600 }}>
-                                {Number(fte).toFixed(2)} <span style={{ color: 'rgba(245,237,232,0.38)', fontSize: '0.7rem' }}>({pct}%)</span>
+                              <span style={{ color: '#16181D', fontWeight: 600 }}>
+                                {Number(fte).toFixed(2)} <span style={{ color: '#8A92A0', fontSize: '0.7rem' }}>({pct}%)</span>
                               </span>
                             </div>
-                            <div style={{ height: '4px', borderRadius: '2px', background: 'rgba(255,248,244,0.08)', overflow: 'hidden' }}>
+                            <div style={{ height: '4px', borderRadius: '2px', background: 'rgba(22,24,29,0.08)', overflow: 'hidden' }}>
                               <div style={{ height: '100%', width: `${pct}%`, background: meta.color, borderRadius: '2px', transition: 'width 0.5s ease' }} />
                             </div>
                           </div>
                         )
                       })}
-                      <div style={{ marginTop: '0.6rem', paddingTop: '0.4rem', borderTop: '1px solid rgba(255,248,244,0.08)', display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem' }}>
-                        <span style={{ fontWeight: 700, color: '#F5EDE8' }}>Total</span>
-                        <span style={{ fontWeight: 700, color: '#E07055' }}>
+                      <div style={{ marginTop: '0.6rem', paddingTop: '0.4rem', borderTop: '1px solid rgba(22,24,29,0.08)', display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem' }}>
+                        <span style={{ fontWeight: 700, color: '#16181D' }}>Total</span>
+                        <span style={{ fontWeight: 700, color: '#1F7A45' }}>
                           {estimate.total_fte?.toFixed(2)} FTE
                         </span>
                       </div>
@@ -690,16 +690,16 @@ export default function ContractEstimator() {
               {/* Applicable Automations */}
               {applicableAutomations.length > 0 && (
                 <div className="glass" style={{ marginBottom: '1rem', borderRadius: 'var(--radius-lg)', padding: '1.25rem' }}>
-                  <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'rgba(245,237,232,0.38)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '0.75rem' }}>
+                  <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#8A92A0', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '0.75rem' }}>
                     Applicable Live Automations ({applicableAutomations.length})
                   </div>
                   {applicableAutomations.map((auto) => (
-                    <div key={auto.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.35rem 0.6rem', background: 'rgba(255,248,244,0.04)', borderRadius: 'var(--radius)', marginBottom: '0.3rem', border: '1px solid rgba(255,248,244,0.06)' }}>
-                      <span style={{ fontSize: '0.8rem', color: '#F5EDE8' }}>{auto.name}</span>
+                    <div key={auto.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.35rem 0.6rem', background: 'rgba(22,24,29,0.04)', borderRadius: 'var(--radius)', marginBottom: '0.3rem', border: '1px solid rgba(22,24,29,0.06)' }}>
+                      <span style={{ fontSize: '0.8rem', color: '#16181D' }}>{auto.name}</span>
                       <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
                         {auto.automation_type && <span className="badge" style={{ fontSize: '0.66rem' }}>{auto.automation_type}</span>}
                         {auto.roi?.hours_saved_monthly > 0 && (
-                          <span style={{ fontSize: '0.7rem', color: '#DCA563', fontWeight: 600 }}>
+                          <span style={{ fontSize: '0.7rem', color: '#D9920B', fontWeight: 600 }}>
                             {auto.roi.hours_saved_monthly}h/mo
                           </span>
                         )}
@@ -714,7 +714,7 @@ export default function ContractEstimator() {
                 <div className="glass" style={{ borderRadius: 'var(--radius-lg)', padding: '1rem 1.25rem' }}>
                   <button
                     onClick={() => setAssumptionsOpen((v) => !v)}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(245,237,232,0.62)', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.4rem', padding: 0, width: '100%' }}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#5A6170', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.4rem', padding: 0, width: '100%' }}
                   >
                     <span style={{ transition: 'transform 0.2s', transform: assumptionsOpen ? 'rotate(90deg)' : 'rotate(0deg)', fontSize: '0.6rem' }}>▶</span>
                     Assumptions &amp; Notes ({estimate.assumptions.length})
@@ -722,7 +722,7 @@ export default function ContractEstimator() {
                   {assumptionsOpen && (
                     <ul style={{ marginTop: '0.75rem', paddingLeft: '1.1rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                       {estimate.assumptions.map((a, i) => (
-                        <li key={i} style={{ fontSize: '0.76rem', color: 'rgba(245,237,232,0.62)' }}>{a}</li>
+                        <li key={i} style={{ fontSize: '0.76rem', color: '#5A6170' }}>{a}</li>
                       ))}
                     </ul>
                   )}

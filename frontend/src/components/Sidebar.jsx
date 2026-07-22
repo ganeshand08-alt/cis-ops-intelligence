@@ -50,10 +50,8 @@ export default function Sidebar() {
       style={{
         width: sidebarOpen ? 'var(--sidebar-w)' : '0',
         minWidth: sidebarOpen ? 'var(--sidebar-w)' : '0',
-        background: 'rgba(14,12,11,0.85)',
-        backdropFilter: 'blur(24px)',
-        WebkitBackdropFilter: 'blur(24px)',
-        borderRight: '1px solid rgba(255,248,244,0.07)',
+        background: '#1E2128',
+        borderRight: '1px solid #2C313B',
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
@@ -62,7 +60,7 @@ export default function Sidebar() {
         height: '100vh',
         position: 'sticky',
         top: 0,
-        boxShadow: '4px 0 32px rgba(0,0,0,0.35), inset -1px 0 0 rgba(224,112,85,0.06)',
+        boxShadow: '4px 0 24px -12px rgba(20,19,16,0.35)',
       }}
     >
       {/* Logo / Branding */}
@@ -70,23 +68,24 @@ export default function Sidebar() {
         padding: '0 1.25rem',
         height: 'var(--header-h)',
         display: 'flex', alignItems: 'center', gap: '0.75rem',
-        borderBottom: '1px solid rgba(255,248,244,0.07)', flexShrink: 0,
+        borderBottom: '1px solid #2C313B', flexShrink: 0,
       }}>
         <div style={{
           width: 34, height: 34, borderRadius: '10px',
-          background: 'linear-gradient(135deg, var(--coral) 0%, var(--amber) 100%)',
+          background: 'linear-gradient(135deg, #2E9C5B 0%, #0E7C86 100%)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: '0.78rem', fontWeight: 800, color: '#fff', flexShrink: 0,
-          boxShadow: '0 4px 14px rgba(224,112,85,0.40)',
+          boxShadow: '0 4px 14px rgba(74,222,128,0.30)',
           letterSpacing: '-0.5px',
         }}>CI</div>
         <div style={{ overflow: 'hidden' }}>
-          <div className="gradient-text" style={{
+          <div style={{
             fontWeight: 700, fontSize: '0.88rem', whiteSpace: 'nowrap', letterSpacing: '-0.01em',
+            color: '#D7DBE2',
           }}>
             CIS Ops Intel
           </div>
-          <div style={{ fontSize: '0.62rem', color: 'var(--txt-muted)', whiteSpace: 'nowrap', fontWeight: 400, opacity: 0.7 }}>
+          <div style={{ fontSize: '0.62rem', color: '#9AA1AC', whiteSpace: 'nowrap', fontWeight: 400 }}>
             UST Cloud Services
           </div>
         </div>
@@ -95,8 +94,8 @@ export default function Sidebar() {
       {/* Nav section label */}
       <div style={{ padding: '1.25rem 1.25rem 0.4rem', flexShrink: 0 }}>
         <span style={{
-          fontSize: '0.62rem', fontWeight: 600, color: 'var(--txt-muted)',
-          textTransform: 'uppercase', letterSpacing: '0.1em', opacity: 0.5,
+          fontSize: '0.62rem', fontWeight: 600, color: '#7C838F',
+          textTransform: 'uppercase', letterSpacing: '0.1em',
         }}>
           Navigation
         </span>
@@ -121,29 +120,29 @@ export default function Sidebar() {
               padding: '0.55rem 0.75rem 0.55rem 0.65rem',
               borderRadius: '12px',
               marginBottom: '0.15rem',
-              background: isActive ? 'var(--coral-dim)' : 'transparent',
-              color: isActive ? 'var(--coral-light)' : 'var(--txt-muted)',
-              borderLeft: isActive ? '2px solid var(--coral)' : '2px solid transparent',
+              background: isActive ? 'rgba(74,222,128,0.12)' : 'transparent',
+              color: isActive ? '#4ADE80' : '#9AA1AC',
+              borderLeft: isActive ? '2px solid #4ADE80' : '2px solid transparent',
               fontSize: '0.82rem',
               fontWeight: isActive ? 600 : 500,
               transition: 'all 0.15s',
             })}
             onMouseEnter={(e) => {
               const el = e.currentTarget
-              const bg = el.style.background
-              const isActive = bg && (bg.includes('coral-dim') || bg === 'var(--coral-dim)')
+              const border = el.style.borderLeft
+              const isActive = border && border.includes('#4ADE80')
               if (!isActive) {
-                el.style.background = 'rgba(255,248,244,0.06)'
-                el.style.color = 'var(--txt)'
+                el.style.background = '#23272F'
+                el.style.color = '#D7DBE2'
               }
             }}
             onMouseLeave={(e) => {
               const el = e.currentTarget
               const border = el.style.borderLeft
-              const isActive = border && border.includes('var(--coral)')
+              const isActive = border && border.includes('#4ADE80')
               if (!isActive) {
                 el.style.background = 'transparent'
-                el.style.color = 'var(--txt-muted)'
+                el.style.color = '#9AA1AC'
               }
             }}
           >
@@ -156,13 +155,12 @@ export default function Sidebar() {
       {/* Quick import card */}
       <div style={{
         margin: '0 0.75rem 1rem',
-        background: 'rgba(224,112,85,0.09)',
-        border: '1px solid rgba(224,112,85,0.20)',
+        background: '#23272F',
+        border: '1px solid #2C313B',
         borderRadius: '12px', padding: '1rem', flexShrink: 0,
-        backdropFilter: 'blur(8px)',
       }}>
         <input ref={fileRef} type="file" accept=".xlsx,.xls" style={{ display: 'none' }} onChange={handleFileChange} />
-        <div style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--coral-light)', marginBottom: '0.5rem', letterSpacing: '0.04em' }}>
+        <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#4ADE80', marginBottom: '0.5rem', letterSpacing: '0.04em' }}>
           Quick Import
         </div>
         <button
@@ -171,13 +169,13 @@ export default function Sidebar() {
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem',
             fontSize: '0.76rem', fontWeight: 600,
             padding: '0.45rem 0',
-            background: 'linear-gradient(135deg, var(--coral) 0%, var(--amber) 100%)',
+            background: 'linear-gradient(135deg, #2E9C5B 0%, #0E7C86 100%)',
             color: '#fff',
             border: 'none',
             borderRadius: '8px',
             cursor: 'pointer',
             opacity: 1,
-            boxShadow: '0 2px 10px rgba(224,112,85,0.30)',
+            boxShadow: '0 2px 10px rgba(74,222,128,0.24)',
             transition: 'opacity 0.15s',
           }}
           onClick={() => fileRef.current?.click()}
@@ -186,7 +184,7 @@ export default function Sidebar() {
           {importing ? '⏳ Importing…' : '📥 Upload Excel'}
         </button>
         {lastImport && (
-          <p style={{ marginTop: '0.4rem', fontSize: '0.62rem', color: 'var(--txt-muted)', textAlign: 'center', opacity: 0.65 }}>
+          <p style={{ marginTop: '0.4rem', fontSize: '0.62rem', color: '#9AA1AC', textAlign: 'center' }}>
             Last: {lastImport}
           </p>
         )}

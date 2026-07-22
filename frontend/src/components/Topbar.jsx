@@ -52,10 +52,10 @@ export default function Topbar({ onAddAccount, onSaveChanges, saving }) {
   return (
     <header style={{
       height: 'var(--header-h)',
-      background: 'rgba(14,12,11,0.80)',
+      background: 'rgba(255,255,255,0.85)',
       backdropFilter: 'blur(20px)',
       WebkitBackdropFilter: 'blur(20px)',
-      borderBottom: '1px solid rgba(255,248,244,0.07)',
+      borderBottom: '1px solid var(--border)',
       display: 'flex',
       alignItems: 'center',
       gap: '0.75rem',
@@ -64,7 +64,7 @@ export default function Topbar({ onAddAccount, onSaveChanges, saving }) {
       top: 0,
       zIndex: 100,
       flexShrink: 0,
-      boxShadow: '0 1px 24px rgba(0,0,0,0.25)',
+      boxShadow: '0 1px 2px rgba(20,19,16,0.06)',
     }}>
 
       {/* Sidebar toggle */}
@@ -73,20 +73,20 @@ export default function Topbar({ onAddAccount, onSaveChanges, saving }) {
         style={{
           width: 34, height: 34,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: 'rgba(255,248,244,0.05)',
-          border: '1px solid rgba(255,248,244,0.08)',
+          background: 'var(--surface2)',
+          border: '1px solid var(--border)',
           borderRadius: '8px', cursor: 'pointer', color: 'var(--txt-muted)',
           fontSize: '1rem', flexShrink: 0,
           transition: 'background 0.15s, border-color 0.15s',
         }}
         onMouseEnter={(e) => {
-          e.currentTarget.style.background = 'rgba(255,248,244,0.10)'
-          e.currentTarget.style.borderColor = 'rgba(255,248,244,0.15)'
+          e.currentTarget.style.background = 'var(--surface3)'
+          e.currentTarget.style.borderColor = 'var(--border-hi)'
           e.currentTarget.style.color = 'var(--txt)'
         }}
         onMouseLeave={(e) => {
-          e.currentTarget.style.background = 'rgba(255,248,244,0.05)'
-          e.currentTarget.style.borderColor = 'rgba(255,248,244,0.08)'
+          e.currentTarget.style.background = 'var(--surface2)'
+          e.currentTarget.style.borderColor = 'var(--border)'
           e.currentTarget.style.color = 'var(--txt-muted)'
         }}
         title="Toggle sidebar"
@@ -101,17 +101,17 @@ export default function Topbar({ onAddAccount, onSaveChanges, saving }) {
           style={{
             display: 'flex', alignItems: 'center', gap: '0.3rem',
             fontSize: '0.78rem', fontWeight: 500, color: 'var(--txt-muted)',
-            background: 'rgba(255,248,244,0.05)',
-            border: '1px solid rgba(255,248,244,0.08)',
+            background: 'var(--surface2)',
+            border: '1px solid var(--border)',
             borderRadius: '8px', padding: '0.3rem 0.7rem', cursor: 'pointer',
             transition: 'all 0.15s',
           }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.background = 'rgba(255,248,244,0.10)'
+            e.currentTarget.style.background = 'var(--surface3)'
             e.currentTarget.style.color = 'var(--txt)'
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.background = 'rgba(255,248,244,0.05)'
+            e.currentTarget.style.background = 'var(--surface2)'
             e.currentTarget.style.color = 'var(--txt-muted)'
           }}
           title="Back to Practice Overview"
@@ -140,20 +140,20 @@ export default function Topbar({ onAddAccount, onSaveChanges, saving }) {
       {/* Search bar */}
       <div style={{
         display: 'flex', alignItems: 'center', gap: '0.5rem',
-        background: 'rgba(255,248,244,0.05)',
-        border: '1px solid rgba(255,248,244,0.08)',
+        background: 'var(--surface2)',
+        border: '1px solid var(--border)',
         borderRadius: '10px',
         padding: '0.35rem 0.75rem',
         flexShrink: 0, width: 200,
         transition: 'border-color 0.15s, background 0.15s',
       }}
         onFocus={(e) => {
-          e.currentTarget.style.borderColor = 'rgba(224,112,85,0.35)'
-          e.currentTarget.style.background = 'rgba(255,248,244,0.08)'
+          e.currentTarget.style.borderColor = 'rgba(31,122,69,0.30)'
+          e.currentTarget.style.background = 'var(--border)'
         }}
         onBlur={(e) => {
-          e.currentTarget.style.borderColor = 'rgba(255,248,244,0.08)'
-          e.currentTarget.style.background = 'rgba(255,248,244,0.05)'
+          e.currentTarget.style.borderColor = 'var(--border)'
+          e.currentTarget.style.background = 'var(--surface2)'
         }}
       >
         <span style={{ fontSize: '0.8rem', color: 'var(--txt-muted)', flexShrink: 0, opacity: 0.5 }}>🔍</span>
@@ -180,9 +180,9 @@ export default function Topbar({ onAddAccount, onSaveChanges, saving }) {
         {editMode && (
           <span style={{
             fontSize: '0.68rem',
-            background: 'rgba(200,137,60,0.18)',
+            background: 'rgba(178,107,0,0.12)',
             color: 'var(--amber-brand)',
-            border: '1px solid rgba(200,137,60,0.30)',
+            border: '1px solid rgba(178,107,0,0.30)',
             borderRadius: '20px',
             padding: '0.2rem 0.65rem', fontWeight: 600, letterSpacing: '0.05em',
           }}>EDIT MODE</span>
@@ -193,8 +193,8 @@ export default function Topbar({ onAddAccount, onSaveChanges, saving }) {
             onClick={onAddAccount}
             style={{
               fontSize: '0.76rem', fontWeight: 500,
-              background: 'rgba(255,248,244,0.06)',
-              border: '1px solid rgba(255,248,244,0.12)',
+              background: 'var(--surface2)',
+              border: '1px solid var(--border-med)',
               color: 'var(--txt-muted)',
               borderRadius: '8px', padding: '0.3rem 0.65rem', cursor: 'pointer',
             }}
@@ -206,11 +206,11 @@ export default function Topbar({ onAddAccount, onSaveChanges, saving }) {
             disabled={saving}
             style={{
               fontSize: '0.76rem', fontWeight: 600,
-              background: saving ? 'rgba(224,112,85,0.4)' : 'linear-gradient(135deg, var(--coral) 0%, var(--amber-brand) 100%)',
+              background: saving ? 'rgba(31,122,69,0.4)' : 'linear-gradient(135deg, #2E9C5B 0%, #0E7C86 100%)',
               color: '#fff',
               border: 'none',
               borderRadius: '8px', padding: '0.3rem 0.75rem', cursor: saving ? 'not-allowed' : 'pointer',
-              boxShadow: '0 2px 10px rgba(224,112,85,0.25)',
+              boxShadow: '0 2px 10px rgba(31,122,69,0.22)',
             }}
           >
             {saving ? '⏳ Saving…' : '💾 Save'}
@@ -224,12 +224,12 @@ export default function Topbar({ onAddAccount, onSaveChanges, saving }) {
           style={{
             fontSize: '0.76rem', fontWeight: 600,
             background: editMode
-              ? 'linear-gradient(135deg, var(--coral) 0%, var(--amber-brand) 100%)'
-              : 'rgba(255,248,244,0.06)',
+              ? 'linear-gradient(135deg, #2E9C5B 0%, #0E7C86 100%)'
+              : 'var(--surface2)',
             color: editMode ? '#fff' : 'var(--txt-muted)',
-            border: editMode ? 'none' : '1px solid rgba(255,248,244,0.10)',
+            border: editMode ? 'none' : '1px solid var(--surface3)',
             borderRadius: '8px', padding: '0.3rem 0.75rem', cursor: 'pointer',
-            boxShadow: editMode ? '0 2px 10px rgba(224,112,85,0.25)' : 'none',
+            boxShadow: editMode ? '0 2px 10px rgba(31,122,69,0.22)' : 'none',
             transition: 'all 0.15s',
           }}
         >
@@ -243,14 +243,14 @@ export default function Topbar({ onAddAccount, onSaveChanges, saving }) {
           style={{
             width: 34, height: 34,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            background: 'rgba(255,248,244,0.05)',
-            border: '1px solid rgba(255,248,244,0.08)',
+            background: 'var(--surface2)',
+            border: '1px solid var(--border)',
             borderRadius: '8px', cursor: 'pointer',
             fontSize: '0.88rem',
             transition: 'background 0.15s',
           }}
-          onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,248,244,0.10)' }}
-          onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(255,248,244,0.05)' }}
+          onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--surface3)' }}
+          onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--surface2)' }}
         >
           🖨️
         </button>
@@ -258,8 +258,8 @@ export default function Topbar({ onAddAccount, onSaveChanges, saving }) {
         {/* Date chip */}
         <div style={{
           fontSize: '0.72rem', fontWeight: 500, color: 'var(--txt-muted)',
-          background: 'rgba(255,248,244,0.05)',
-          border: '1px solid rgba(255,248,244,0.08)',
+          background: 'var(--surface2)',
+          border: '1px solid var(--border)',
           borderRadius: '8px', padding: '0.3rem 0.65rem', whiteSpace: 'nowrap',
         }}>
           {dateStr}
@@ -270,11 +270,11 @@ export default function Topbar({ onAddAccount, onSaveChanges, saving }) {
           title="Admin"
           style={{
             width: 32, height: 32, borderRadius: '50%',
-            background: 'linear-gradient(135deg, var(--coral), var(--amber))',
+            background: 'linear-gradient(135deg, #2E9C5B, #0E7C86)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: '0.7rem', fontWeight: 700, color: '#fff', flexShrink: 0,
             cursor: 'pointer',
-            boxShadow: '0 2px 10px rgba(224,112,85,0.35)',
+            boxShadow: '0 2px 10px rgba(31,122,69,0.30)',
           }}
         >
           G

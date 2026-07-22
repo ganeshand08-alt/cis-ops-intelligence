@@ -1,15 +1,15 @@
 import React from 'react'
 
 const variants = {
-  // teal remapped to coral for Ember Pro theme
-  teal:       'bg-[rgba(224,112,85,0.15)] text-[#F08872] border border-[rgba(224,112,85,0.25)]',
-  coral:      'bg-[rgba(224,112,85,0.15)] text-[#F08872] border border-[rgba(224,112,85,0.25)]',
-  amber:      'bg-[rgba(200,137,60,0.15)] text-[#DCA563] border border-[rgba(200,137,60,0.25)]',
-  green:      'bg-[rgba(82,212,138,0.14)] text-[#52d48a] border border-[rgba(82,212,138,0.22)]',
-  red:        'bg-[rgba(224,87,87,0.14)] text-[#e05757] border border-[rgba(224,87,87,0.22)]',
-  blue:       'bg-[rgba(91,143,224,0.14)] text-[#5b8fe0] border border-[rgba(91,143,224,0.22)]',
-  purple:     'bg-[rgba(181,79,58,0.14)] text-[#D46A52] border border-[rgba(181,79,58,0.22)]',
-  gray:       'bg-[rgba(255,248,244,0.08)] text-[rgba(245,237,232,0.62)] border border-[rgba(255,248,244,0.12)]',
+  // Calm Ops — green primary, red reserved for danger, amber warning
+  teal:       'bg-[rgba(31,122,69,0.10)] text-[#1F7A45] border border-[rgba(31,122,69,0.22)]',
+  coral:      'bg-[rgba(31,122,69,0.10)] text-[#1F7A45] border border-[rgba(31,122,69,0.22)]',
+  amber:      'bg-[rgba(178,107,0,0.12)] text-[#8A5B00] border border-[rgba(178,107,0,0.25)]',
+  green:      'bg-[rgba(31,122,69,0.10)] text-[#1F7A45] border border-[rgba(31,122,69,0.22)]',
+  red:        'bg-[rgba(220,76,62,0.10)] text-[#C53D30] border border-[rgba(220,76,62,0.22)]',
+  blue:       'bg-[rgba(63,134,196,0.10)] text-[#2C6691] border border-[rgba(63,134,196,0.22)]',
+  purple:     'bg-[rgba(130,87,196,0.12)] text-[#6D28D9] border border-[rgba(130,87,196,0.22)]',
+  gray:       'bg-[rgba(22,24,29,0.06)] text-[#5A6170] border border-[rgba(22,24,29,0.10)]',
 }
 
 // Fallback map for legacy CSS class names used elsewhere in the app
