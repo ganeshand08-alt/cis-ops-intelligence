@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Editorial Light — CIS Cloud Delivery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════ EDITORIAL LIGHT ═══════════════
+   Warm paper, optical serif display, generous rag.
+   Motion language: physical — spring, weight, ink that draws itself.
+   Built for the boardroom projector and the printed leave-behind.
+   ═════════════════════════════════════════════ */
+:root{
+  --paper:#FBFAF7; --paper2:#F4F2EC; --card:#FFFFFF;
+  --rule:#E7E3DA; --rule-hi:#D6D1C4;
+  --ink:#14161A; --ink-mid:#585E68; --ink-dim:#8B9099;
+  --forest:#0F5F3C; --forest-lt:#17A86A; --forest-dim:#E8F3ED;
+  --clay:#B4522F; --clay-dim:#FBEDE7;
+  --gold:#9A6B10; --gold-dim:#FBF1DC;
+  --slate:#2C4A6B; --slate-dim:#E9EFF6;
+  --plum:#5B3B7A; --plum-dim:#F0EAF6;
+  --serif:'Fraunces',Georgia,serif;
+  --sans:'Inter',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --e-out:cubic-bezier(.16,1,.3,1);
+  --e-spring:cubic-bezier(.34,1.4,.5,1);
+  --e-io:cubic-bezier(.65,0,.35,1);
+  --sh-sm:0 1px 2px rgba(20,22,26,.05);
+  --sh:0 2px 4px rgba(20,22,26,.04),0 12px 28px -14px rgba(20,22,26,.16);
+  --sh-lg:0 4px 10px rgba(20,22,26,.06),0 28px 60px -22px rgba(20,22,26,.22);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);overflow-x:hidden;
+  -webkit-font-smoothing:antialiased}
+::selection{background:var(--forest);color:#fff}
+
+/* paper texture + slow warm wash */
+.tex{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='4'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.38'/%3E%3C/svg%3E")}
+.wash{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(60vw 50vw at 82% 8%,rgba(23,168,106,.09),transparent 66%),
+    radial-gradient(52vw 46vw at 8% 92%,rgba(180,82,47,.07),transparent 68%);
+  animation:washMove 24s var(--e-io) infinite}
+@keyframes washMove{0%,100%{transform:translate3d(0,0,0) scale(1)}
+  50%{transform:translate3d(-3vw,2vh,0) scale(1.1)}}
+
+.wrap{position:relative;z-index:3;min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:20px;padding:0 clamp(20px,4vw,56px);height:74px;
+  border-bottom:1px solid var(--rule);background:rgba(251,250,247,.86);backdrop-filter:blur(16px);
+  position:sticky;top:0;z-index:60}
+.logo{display:flex;align-items:center;gap:12px;font-family:var(--serif);font-weight:600;
+  font-size:16px;letter-spacing:-.02em}
+.logo .mark{width:32px;height:32px;border-radius:50%;background:var(--forest);color:#fff;
+  display:grid;place-items:center;font-family:var(--serif);font-size:15px;font-weight:600;
+  animation:markBreathe 5s var(--e-io) infinite}
+@keyframes markBreathe{0%,100%{box-shadow:0 0 0 0 rgba(15,95,60,.28)}
+  50%{box-shadow:0 0 0 8px rgba(15,95,60,0)}}
+.logo small{display:block;font-family:var(--sans);font-weight:400;font-size:10.5px;
+  color:var(--ink-dim);letter-spacing:.13em;text-transform:uppercase;margin-top:1px}
+.crumbs{display:flex;align-items:center;gap:7px;margin-left:14px;font-size:13px}
+.crumb{cursor:pointer;padding:6px 13px;border-radius:99px;color:var(--ink-dim);
+  transition:all .24s var(--e-out);border:1px solid transparent}
+.crumb:hover{color:var(--ink);background:var(--paper2);border-color:var(--rule)}
+.crumb.on{color:var(--forest);background:var(--forest-dim);border-color:rgba(15,95,60,.16);font-weight:500}
+.crumb-sep{color:var(--rule-hi)}
+.crumb-enter{animation:crIn .4s var(--e-spring) both}
+@keyframes crIn{from{opacity:0;transform:translateX(-8px) scale(.9)}to{opacity:1;transform:none}}
+.meta-r{margin-left:auto;display:flex;align-items:center;gap:9px;font-family:var(--mono);
+  font-size:11px;color:var(--ink-dim)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--forest-lt);
+  animation:ping 2.4s var(--e-io) infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(23,168,106,.5)}
+  70%{box-shadow:0 0 0 10px rgba(23,168,106,0)}100%{box-shadow:0 0 0 0 rgba(23,168,106,0)}}
+
+main{flex:1;position:relative}
+.view{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;
+  padding:clamp(36px,5vw,68px) clamp(20px,4vw,56px) 90px}
+.view[hidden]{display:none}
+.view.out{animation:vOut .32s var(--e-io) both}
+@keyframes vOut{to{opacity:0;transform:translateY(18px)}}
+
+[data-r]{opacity:0;transform:translateY(24px)}
+[data-r].in{opacity:1;transform:none;
+  transition:opacity .7s var(--e-out),transform .8s var(--e-spring)}
+
+/* ── Type ───────────────────────────────────── */
+.kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;
+  color:var(--ink-dim);display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.kicker::before{content:'';width:26px;height:1px;background:var(--forest)}
+h1{font-family:var(--serif);font-size:clamp(42px,6vw,86px);line-height:1.0;font-weight:500;
+  letter-spacing:-.032em;font-variation-settings:'opsz' 110;max-width:15ch}
+h1 em{font-style:italic;color:var(--forest);position:relative;white-space:nowrap}
+h2{font-family:var(--serif);font-size:clamp(30px,4.2vw,54px);line-height:1.05;font-weight:500;
+  letter-spacing:-.028em;font-variation-settings:'opsz' 90}
+h3{font-family:var(--serif);font-size:19px;font-weight:600;letter-spacing:-.018em;
+  font-variation-settings:'opsz' 20}
+.line{display:block;overflow:hidden;padding-bottom:.06em}
+.line span{display:block;transform:translateY(104%);animation:lUp .95s var(--e-out) forwards}
+@keyframes lUp{to{transform:none}}
+.lede{margin-top:26px;font-size:18px;line-height:1.68;color:var(--ink-mid);max-width:54ch}
+.drop::first-letter{font-family:var(--serif);font-size:3.1em;float:left;line-height:.82;
+  padding:.06em .1em 0 0;color:var(--forest);font-weight:600}
+
+/* hand-drawn underline that draws itself */
+.ul{position:absolute;left:0;right:0;bottom:-.14em;height:.22em;overflow:visible}
+.ul path{fill:none;stroke:var(--forest-lt);stroke-width:5;stroke-linecap:round;opacity:.42;
+  stroke-dasharray:340;stroke-dashoffset:340;animation:draw 1.3s var(--e-out) .95s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+
+/* ── VIEW 1 ─────────────────────────────────── */
+.v1{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(36px,5vw,72px);align-items:start}
+@media(max-width:1020px){.v1{grid-template-columns:1fr}}
+.facts{display:flex;gap:0;margin-top:44px;border-top:1px solid var(--rule);flex-wrap:wrap}
+.fact{padding:22px 26px 22px 0;margin-right:26px;border-right:1px solid var(--rule);flex:1;min-width:120px}
+.fact:last-child{border-right:0}
+.fact b{display:block;font-family:var(--serif);font-size:38px;font-weight:600;letter-spacing:-.035em;
+  line-height:1;font-variation-settings:'opsz' 60}
+.fact s{display:block;text-decoration:none;font-size:11.5px;color:var(--ink-dim);margin-top:8px;
+  line-height:1.45}
+
+.hs-stack{display:flex;flex-direction:column;gap:14px}
+.hs-card{position:relative;background:var(--card);border:1px solid var(--rule);border-radius:18px;
+  padding:26px 28px;cursor:pointer;overflow:hidden;box-shadow:var(--sh-sm);
+  transition:transform .5s var(--e-spring),box-shadow .45s var(--e-out),border-color .3s;
+  display:grid;grid-template-columns:52px 1fr auto;gap:20px;align-items:center}
+.hs-card:hover{transform:translateY(-4px);box-shadow:var(--sh-lg);border-color:var(--hc)}
+.hs-card::before{content:'';position:absolute;inset:0;background:var(--hcd);opacity:0;
+  transition:opacity .4s var(--e-out)}
+.hs-card:hover::before{opacity:1}
+.hs-card > *{position:relative}
+.hs-card.ready{opacity:.66;background:transparent;border-style:dashed}
+.hs-card.ready:hover{opacity:1}
+.hs-glyph{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;color:var(--hc);
+  background:var(--hcd);border:1px solid color-mix(in srgb,var(--hc) 20%,transparent);
+  transition:transform .5s var(--e-spring)}
+.hs-card:hover .hs-glyph{transform:rotate(-6deg) scale(1.08)}
+.hs-glyph svg{width:26px;height:26px}
+.hs-name{font-family:var(--serif);font-size:25px;font-weight:600;letter-spacing:-.026em;line-height:1.1}
+.hs-sub{font-size:12.5px;color:var(--ink-dim);margin-top:5px;line-height:1.5}
+.hs-num{text-align:right;font-family:var(--mono)}
+.hs-num b{display:block;font-size:23px;font-weight:500;letter-spacing:-.03em}
+.hs-num s{display:block;text-decoration:none;font-size:9.5px;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--ink-dim);margin-top:4px;font-family:var(--sans)}
+.hs-card .rail{position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--hc);
+  transform:scaleY(0);transform-origin:center;transition:transform .45s var(--e-out)}
+.hs-card:hover .rail{transform:scaleY(1)}
+.hs-card .badge-ready{position:absolute;top:14px;right:16px;font-family:var(--mono);font-size:9px;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);
+  background:var(--paper2);padding:3px 8px;border-radius:5px}
+
+/* ── Shared components ─────────────────────── */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(184px,1fr));gap:16px;margin:38px 0}
+.stat{background:var(--card);border:1px solid var(--rule);border-radius:16px;padding:22px 24px;
+  box-shadow:var(--sh-sm);transition:transform .45s var(--e-spring),box-shadow .4s;position:relative;
+  overflow:hidden}
+.stat:hover{transform:translateY(-4px);box-shadow:var(--sh)}
+.stat .k{font-family:var(--mono);font-size:9.5px;letter-spacing:.17em;text-transform:uppercase;
+  color:var(--ink-dim);min-height:24px}
+.stat .v{font-family:var(--serif);font-size:clamp(30px,3.4vw,42px);font-weight:600;
+  letter-spacing:-.038em;margin-top:11px;line-height:1;font-variation-settings:'opsz' 72}
+.stat .d{font-size:12px;color:var(--ink-dim);margin-top:9px;line-height:1.5}
+.stat .spark{position:absolute;right:0;bottom:0;left:0;height:34px;opacity:.16}
+
+.two{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;margin-bottom:20px}
+@media(max-width:1020px){.two{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:20px;padding:28px 30px;
+  box-shadow:var(--sh-sm)}
+.card-h{display:flex;align-items:baseline;justify-content:space-between;gap:16px;
+  padding-bottom:16px;margin-bottom:22px;border-bottom:1px solid var(--rule)}
+.card-h .sub{font-family:var(--mono);font-size:10.5px;color:var(--ink-dim);letter-spacing:.1em;
+  text-transform:uppercase}
+
+.brow{margin-bottom:19px}
+.brow .t{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:8px}
+.brow .t span{font-size:14px;color:var(--ink-mid)}
+.brow .t b{font-family:var(--mono);font-size:14px;font-weight:500}
+.brow .tr{height:9px;border-radius:5px;background:var(--paper2);overflow:hidden}
+.brow .tr i{display:block;height:100%;border-radius:5px;width:0;
+  background:linear-gradient(90deg,var(--hc),color-mix(in srgb,var(--hc) 55%,#fff));
+  transition:width 1.15s var(--e-out)}
+
+.dial{position:relative;display:grid;place-items:center;height:200px;margin-bottom:20px}
+.dial svg{position:absolute;inset:0;width:100%;height:100%}
+.dial .val{text-align:center;position:relative}
+.dial .val b{display:block;font-family:var(--serif);font-size:50px;font-weight:600;
+  letter-spacing:-.045em;font-variation-settings:'opsz' 100}
+.dial .val s{text-decoration:none;font-size:11px;color:var(--ink-dim);letter-spacing:.02em}
+
+.sec-h{display:flex;align-items:baseline;gap:16px;margin:44px 0 22px}
+.sec-h h3{white-space:nowrap}
+.sec-h .c{font-family:var(--mono);font-size:11px;color:var(--ink-dim)}
+.sec-h::after{content:'';height:1px;flex:1;background:var(--rule)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(238px,1fr));gap:16px}
+.area{background:var(--card);border:1px solid var(--rule);border-radius:18px;padding:24px;
+  cursor:pointer;box-shadow:var(--sh-sm);position:relative;overflow:hidden;
+  transition:transform .48s var(--e-spring),box-shadow .42s,border-color .3s;
+  display:flex;flex-direction:column;min-height:194px}
+.area:hover{transform:translateY(-6px);box-shadow:var(--sh-lg);border-color:var(--rule-hi)}
+.area .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
+  background:var(--paper2);color:var(--ink-mid);margin-bottom:15px;
+  transition:all .42s var(--e-spring)}
+.area:hover .ic{background:var(--forest-dim);color:var(--forest);transform:rotate(-6deg) scale(1.07)}
+.area .ic svg{width:19px;height:19px}
+.area h3{font-size:17px;margin-bottom:7px;padding-right:52px}
+.area .mt{font-size:12.5px;color:var(--ink-dim);line-height:1.55;margin-bottom:auto}
+.lvl{font-family:var(--mono);font-size:9.5px;font-weight:500;padding:4px 8px;border-radius:6px;
+  letter-spacing:.07em;white-space:nowrap}
+.area .lvl{position:absolute;top:22px;right:22px}
+.lvl.L0{background:var(--paper2);color:var(--ink-dim)}
+.lvl.L1{background:var(--clay-dim);color:var(--clay)}
+.lvl.L2{background:var(--slate-dim);color:var(--slate)}
+.lvl.L3{background:var(--forest);color:#fff}
+.area .cov{margin-top:16px}
+.area .cov .tr{height:5px;border-radius:3px;background:var(--paper2);overflow:hidden}
+.area .cov .tr i{display:block;height:100%;border-radius:3px;width:0;background:var(--forest-lt);
+  transition:width 1.05s var(--e-out)}
+.area .cov .lb{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;
+  color:var(--ink-dim);margin-top:8px}
+
+/* ── VIEW 3 ─────────────────────────────────── */
+.hero3{display:flex;align-items:flex-start;gap:22px;margin-bottom:8px}
+.hero3 .ic{width:60px;height:60px;border-radius:17px;display:grid;place-items:center;flex-shrink:0;
+  background:var(--forest-dim);color:var(--forest);border:1px solid rgba(15,95,60,.14)}
+.hero3 .ic svg{width:28px;height:28px}
+.blurb{margin-top:16px;font-size:17.5px;line-height:1.66;color:var(--ink-mid);max-width:60ch}
+
+.ladder{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:12px}
+@media(max-width:860px){.ladder{grid-template-columns:repeat(2,1fr)}}
+.rung{background:var(--card);border:1px solid var(--rule);border-radius:18px;padding:24px;
+  position:relative;overflow:hidden;box-shadow:var(--sh-sm);min-height:186px;
+  transition:transform .45s var(--e-spring),box-shadow .4s}
+.rung:hover{transform:translateY(-3px);box-shadow:var(--sh)}
+.rung.reached{background:linear-gradient(168deg,var(--forest-dim),var(--card) 68%);
+  border-color:rgba(15,95,60,.2)}
+.rung.current{background:var(--forest);border-color:var(--forest);color:#fff;
+  box-shadow:0 18px 44px -18px rgba(15,95,60,.5)}
+.rung.current .tg,.rung.current .bl{color:rgba(255,255,255,.76)}
+.rung.target{border-style:dashed;border-color:var(--clay);background:var(--clay-dim)}
+.rung .id{font-family:var(--mono);font-size:13px;letter-spacing:.14em;color:var(--ink-dim);
+  opacity:.75}
+.rung.current .id{color:rgba(255,255,255,.7)}
+.rung .nm2{font-family:var(--serif);font-size:21px;font-weight:600;letter-spacing:-.024em;
+  margin-top:12px;line-height:1.15}
+.rung .tg{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--ink-dim);margin-top:7px}
+.rung .bl{font-size:12.5px;color:var(--ink-mid);margin-top:13px;line-height:1.55}
+.rung .flag{position:absolute;top:20px;right:20px;font-family:var(--mono);font-size:9px;
+  letter-spacing:.13em;text-transform:uppercase;padding:4px 9px;border-radius:99px}
+.rung.current .flag{background:#fff;color:var(--forest)}
+.rung.target .flag{background:var(--clay);color:#fff}
+.rung .tick{position:absolute;left:24px;bottom:20px;width:20px;height:20px;border-radius:50%;
+  display:grid;place-items:center;background:rgba(255,255,255,.22);opacity:0;transform:scale(.5)}
+.rung.reached .tick{opacity:1;transform:none;transition:all .5s var(--e-spring) .5s;
+  background:var(--forest);color:#fff}
+.rung.current .tick{background:#fff;color:var(--forest)}
+
+.acct{background:var(--card);border:1px solid var(--rule);border-radius:18px;padding:24px 26px;
+  box-shadow:var(--sh-sm);display:grid;grid-template-columns:1fr auto;gap:22px;align-items:center;
+  margin-bottom:12px;transition:transform .4s var(--e-out),box-shadow .35s}
+.acct:hover{transform:translateX(6px);box-shadow:var(--sh)}
+.acct .an{font-family:var(--serif);font-size:22px;font-weight:600;letter-spacing:-.024em;
+  display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+.chip{font-family:var(--mono);font-size:9px;padding:3px 8px;border-radius:5px;letter-spacing:.1em;
+  text-transform:uppercase;background:var(--paper2);color:var(--ink-dim);font-weight:400}
+.chip.aws{background:var(--gold-dim);color:var(--gold)}
+.chip.azure{background:var(--slate-dim);color:var(--slate)}
+.acct .as{font-size:12.5px;color:var(--ink-dim);margin-top:7px}
+.acct .tr{height:7px;border-radius:4px;background:var(--paper2);overflow:hidden;margin-top:14px;
+  max-width:360px}
+.acct .tr i{display:block;height:100%;border-radius:4px;width:0;background:var(--forest-lt);
+  transition:width 1.1s var(--e-out)}
+.acct .big{text-align:right}
+.acct .big b{display:block;font-family:var(--serif);font-size:34px;font-weight:600;
+  letter-spacing:-.04em;line-height:1}
+.acct .big s{display:block;text-decoration:none;font-size:10px;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--ink-dim);margin-top:6px}
+
+.autos{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+.auto{background:var(--card);border:1px solid var(--rule);border-radius:16px;padding:22px;
+  box-shadow:var(--sh-sm);transition:transform .42s var(--e-spring),box-shadow .38s}
+.auto:hover{transform:translateY(-4px);box-shadow:var(--sh)}
+.auto .ah{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:10px}
+.auto .an2{font-family:var(--serif);font-size:16px;font-weight:600;line-height:1.35;
+  letter-spacing:-.016em}
+.auto .tool{font-family:var(--mono);font-size:11px;color:var(--ink-dim);line-height:1.65}
+.auto .af{margin-top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.st{font-family:var(--mono);font-size:9px;padding:4px 9px;border-radius:99px;letter-spacing:.11em;
+  text-transform:uppercase;white-space:nowrap;flex-shrink:0}
+.st.Live{background:var(--forest);color:#fff}
+.st.In{background:var(--slate-dim);color:var(--slate)}
+.st.Planned{background:var(--paper2);color:var(--ink-dim)}
+.auto.wide{grid-column:1/-1}
+
+.back{display:inline-flex;align-items:center;gap:9px;padding:9px 17px;border-radius:99px;
+  border:1px solid var(--rule);background:var(--card);color:var(--ink-mid);font-size:13px;
+  cursor:pointer;margin-bottom:28px;font-family:var(--sans);box-shadow:var(--sh-sm);
+  transition:all .3s var(--e-out)}
+.back:hover{transform:translateX(-4px);border-color:var(--rule-hi);color:var(--ink)}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.01ms!important}
+  [data-r]{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<div class="wash"></div><div class="tex"></div>
+
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <div class="mark">C</div>
+      <div>Cloud Delivery Support<small>UST &middot; Cloud Infrastructure Services</small></div>
+    </div>
+    <nav class="crumbs" id="crumbs"></nav>
+    <div class="meta-r"><span class="dot"></span> Live operations</div>
+  </header>
+  <main>
+    <section class="view" id="v1"></section>
+    <section class="view" id="v2" hidden></section>
+    <section class="view" id="v3" hidden></section>
+  </main>
+</div>
+
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script>
+/* ═════════ EDITORIAL LIGHT — view renderers ═════════ */
+
+/* Per-hyperscaler tints that sit comfortably on warm paper. */
+const TINT = {
+  aws:    {c:'#9A6B10', d:'#FBF1DC'},
+  azure:  {c:'#2C4A6B', d:'#E9EFF6'},
+  gcp:    {c:'#0F5F3C', d:'#E8F3ED'},
+  private:{c:'#5B3B7A', d:'#F0EAF6'},
+};
+
+/* ── VIEW 1 · Contents page ── */
+function renderV1(){
+  const p = D.practice, v = $('#v1');
+  v.innerHTML = `
+    <div class="v1">
+      <div>
+        <div class="kicker" data-r>Cloud Delivery Support &middot; ${D.meta.generated}</div>
+        <h1>${lines('The estate is|complex. The|<em>operating model|<svg class="ul" viewBox="0 0 340 12" preserveAspectRatio="none"><path d="M4 8C70 3 140 2 200 5s90 5 136 2"/></svg></em>|is not.',160)}</h1>
+        <p class="lede drop" data-r>Four hyperscaler practices, one run-book. We operate
+        ${nf(p.estateUnits)} cloud resources for ${p.accounts} enterprise accounts with
+        ${p.engineers} engineers and ${p.automations} automations &mdash; and every one of them
+        is measured against the same maturity ladder.</p>
+        <div class="facts" data-r>
+          <div class="fact"><b class="cu" data-n="${p.accounts}">0</b><s>Enterprise<br>accounts</s></div>
+          <div class="fact"><b class="cu" data-n="${p.supportAreas}">0</b><s>Support<br>areas</s></div>
+          <div class="fact"><b class="cu" data-n="${p.automationsLive}">0</b><s>Automations<br>live</s></div>
+          <div class="fact"><b>24&times;7</b><s>Follow-the-sun<br>coverage</s></div>
+        </div>
+      </div>
+      <div class="hs-stack" id="stack"></div>
+    </div>`;
+
+  const stack = $('#stack');
+  D.hyperscalers.forEach(h=>{
+    const t = TINT[h.id];
+    const c = el('div','hs-card'+(h.status==='ready'?' ready':''));
+    c.setAttribute('data-r','');
+    c.style.setProperty('--hc', t.c);
+    c.style.setProperty('--hcd', t.d);
+    c.innerHTML = `
+      <span class="rail"></span>
+      ${h.status==='ready'?'<span class="badge-ready">Ready</span>':''}
+      <div class="hs-glyph">${GLYPH[h.id]}</div>
+      <div>
+        <div class="hs-name">${h.short}</div>
+        <div class="hs-sub">${h.status==='live'
+          ? h.accountCount+' accounts &middot; '+h.engineers+' engineers'
+          : 'Certified capability, awaiting first engagement'}</div>
+      </div>
+      <div class="hs-num"><b class="cu" data-n="${h.units}">0</b><s>Resources</s></div>`;
+    c.onclick = ()=>lift(c,h);
+    c.addEventListener('revealed',()=>
+      setTimeout(()=>countUp($('.cu',c), h.units, 1300), 120));
+    stack.appendChild(c);
+  });
+
+  reveal(v,70);
+  $$('.facts .cu',v).forEach((n,i)=>setTimeout(()=>countUp(n,+n.dataset.n,1200),800+i*120));
+}
+
+/* Exit: the chosen card lifts off the page, the others settle down. */
+function lift(card,h){
+  if(RM){ go(2,{hs:h,area:null}); return; }
+  $$('.hs-card').forEach(c=>{
+    if(c===card) return;
+    c.style.transition='all .38s var(--e-io)';
+    c.style.opacity='0'; c.style.transform='translateY(14px) scale(.97)';
+  });
+  card.style.transition='all .46s var(--e-out)';
+  card.style.transform='translateY(-10px) scale(1.035)';
+  card.style.boxShadow='var(--sh-lg)';
+  card.style.zIndex='10';
+  setTimeout(()=>go(2,{hs:h,area:null}), 300);
+}
+
+/* ── VIEW 2 · Hyperscaler ── */
+function renderV2(){
+  const h = S.hs, v = $('#v2'), t = TINT[h.id];
+  v.style.setProperty('--hc', t.c); v.style.setProperty('--hcd', t.d);
+  const areas = D.areas.filter(a=>h.areas.includes(a.id));
+  const total = h.breakdown.reduce((s,b)=>s+b.qty,0)||1;
+  const cov = Math.round(areas.reduce((s,a)=>s+a.coverage,0)/(areas.length||1));
+  const C = 2*Math.PI*74;
+
+  v.innerHTML = `
+    <button class="back">&larr; All clouds</button>
+    <div class="hero3" data-r>
+      <div class="ic" style="background:${t.d};color:${t.c};border-color:${t.c}22">${GLYPH[h.id]}</div>
+      <div>
+        <div class="kicker" style="margin-bottom:10px">${h.status==='ready'?'Capability ready':'Live delivery'}</div>
+        <h2>${h.name}</h2>
+        <p class="blurb">${h.tagline}</p>
+      </div>
+    </div>
+
+    <div class="stats">
+      ${stat('Accounts in spotlight', h.accountCount, h.accounts.join(' · ')||'Awaiting first engagement')}
+      ${stat('Managed resources', h.units, h.breakdown.length+' resource classes')}
+      ${stat('Applications hosted', h.applications, 'Business services in production')}
+      ${stat('Engineers on estate', h.engineers, 'Badged and cloud-certified')}
+      ${stat('Tickets / month', h.ticketsPerMonth, 'P1–P4 across the estate')}
+      ${stat('Availability', 0, h.regions+' regions · follow-the-sun', h.availability)}
+    </div>
+
+    <div class="two">
+      <div class="card" data-r>
+        <div class="card-h"><h3>Resource estate</h3><span class="sub">${nf(h.units)} units</span></div>
+        <div id="est"></div>
+      </div>
+      <div class="card" data-r>
+        <div class="card-h"><h3>Automation coverage</h3><span class="sub">weighted</span></div>
+        <div class="dial">
+          <svg viewBox="0 0 200 200">
+            <circle cx="100" cy="100" r="74" fill="none" stroke="#F0EEE8" stroke-width="15"/>
+            <circle id="arc" cx="100" cy="100" r="74" fill="none" stroke="#17A86A" stroke-width="15"
+              stroke-linecap="round" transform="rotate(-90 100 100)"
+              stroke-dasharray="${C}" stroke-dashoffset="${C}"
+              style="transition:stroke-dashoffset 1.5s cubic-bezier(.16,1,.3,1)"/>
+          </svg>
+          <div class="val"><b id="gval">0%</b><s>of scoped run work</s></div>
+        </div>
+        <div style="font-size:13px;color:var(--ink-mid);line-height:1.7;border-top:1px solid var(--rule);
+          padding-top:16px">
+          <b style="font-weight:600">${areas.filter(a=>a.maturity==='L3').length}</b> area(s) already
+          autonomous &middot; <b style="font-weight:600">${areas.filter(a=>a.maturity==='L0').length}</b>
+          still fully manual &middot; <b style="font-weight:600">${areas.reduce((s,a)=>s+a.liveCount,0)}</b>
+          automations running today.
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-h"><h3>Areas we support</h3><span class="c">${areas.length} disciplines</span></div>
+    <div class="grid" id="grid"></div>`;
+
+  v.querySelector('.back').onclick = ()=>go(1,{hs:null,area:null});
+
+  const est = $('#est');
+  (h.breakdown.length?h.breakdown:[{label:'No estate onboarded yet',qty:0}]).forEach((b,i)=>{
+    const r = el('div','brow',
+      `<div class="t"><span>${b.label}</span><b>${nf(b.qty)}</b></div><div class="tr"><i></i></div>`);
+    est.appendChild(r);
+    fill($('i',r), b.qty/total*100, 380+i*110);
+  });
+
+  setTimeout(()=>{
+    $('#arc').style.strokeDashoffset = String(C - C*cov/100);
+    countUp($('#gval'), cov, 1500, n=>n+'%');
+  }, 480);
+
+  const grid = $('#grid');
+  areas.forEach(a=>{
+    const n = el('div','area'); n.setAttribute('data-r','');
+    n.innerHTML = `
+      <span class="lvl ${a.maturity}">${a.maturity}</span>
+      <div class="ic">${svg(a.icon)}</div>
+      <h3>${a.name}</h3>
+      <div class="mt">${a.activities} scoped activities across ${a.accounts.length} account${a.accounts.length===1?'':'s'}</div>
+      <div class="cov"><div class="tr"><i></i></div>
+        <div class="lb"><span>${a.liveCount} live automation${a.liveCount===1?'':'s'}</span><span>${a.coverage}%</span></div></div>`;
+    n.onclick = ()=>{ if(!RM) n.style.transform='translateY(-2px) scale(.97)'; go(3,{area:a}); };
+    n.addEventListener('revealed',()=>fill($('.cov .tr i',n), a.coverage, 200));
+    grid.appendChild(n);
+  });
+
+  reveal(v,50);
+  $$('.stat .v[data-n]',v).forEach((n,i)=>setTimeout(()=>countUp(n,+n.dataset.n,1400),380+i*90));
+}
+
+const stat = (k,val,d,lit)=>`
+  <div class="stat" data-r><div class="k">${k}</div>
+  <div class="v" ${lit?'':`data-n="${val}"`}>${lit||'0'}</div>
+  <div class="d">${d}</div></div>`;
+
+/* ── VIEW 3 · Area ── */
+function renderV3(){
+  const a = S.area, h = S.hs, v = $('#v3'), t = TINT[h.id];
+  v.style.setProperty('--hc', t.c); v.style.setProperty('--hcd', t.d);
+  const order = {L0:0,L1:1,L2:2,L3:3};
+  const maxAct = Math.max(...a.accounts.map(x=>x.activities),1);
+  const check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px"><path d="m5 12 5 5L19 7"/></svg>';
+
+  v.innerHTML = `
+    <button class="back">&larr; ${h.short} areas</button>
+    <div class="hero3" data-r>
+      <div class="ic">${svg(a.icon)}</div>
+      <div>
+        <div class="kicker" style="margin-bottom:10px">${h.short} &middot; Support area</div>
+        <h2>${a.name}</h2>
+        <p class="blurb">${a.blurb}</p>
+      </div>
+    </div>
+
+    <div class="stats">
+      ${stat('Scoped activities', a.activities, 'Instances across all accounts')}
+      ${stat('Accounts in scope', a.accounts.length, a.accounts.map(x=>x.name).join(' · '))}
+      ${stat('Automations live', a.liveCount, a.pipelineCount+' more in build or planned')}
+      ${stat('Coverage', 0, 'Share of run work automated', a.coverage+'%')}
+    </div>
+
+    <div class="sec-h"><h3>Level of automation</h3><span class="c">today &rarr; target</span></div>
+    <div class="ladder">
+      ${D.levels.map(l=>{
+        const reached = order[l.id] <= order[a.maturity];
+        const cur = l.id===a.maturity, tgt = !reached && l.id===a.target;
+        return `<div class="rung ${reached?'reached':''} ${cur?'current':''} ${tgt?'target':''}" data-r>
+          ${cur?'<span class="flag">Today</span>':tgt?'<span class="flag">In build</span>':''}
+          <div class="id">${l.id}</div>
+          <div class="nm2">${l.name}</div>
+          <div class="tg">${l.tag}</div>
+          <div class="bl">${l.blurb}</div>
+          ${reached?`<span class="tick">${check}</span>`:''}
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div class="sec-h"><h3>Accounts running this area</h3><span class="c">${a.accounts.length}</span></div>
+    <div id="accts"></div>
+
+    <div class="sec-h"><h3>Automations in this area</h3><span class="c">${a.automations.length}</span></div>
+    <div class="autos">
+      ${a.automations.length ? a.automations.map(x=>`
+        <div class="auto" data-r>
+          <div class="ah"><div class="an2">${x.name}</div>
+            <span class="st ${x.status.split(' ')[0]}">${x.status}</span></div>
+          <div class="tool">${x.tool}</div>
+          <div class="af"><span class="lvl ${x.level}">${x.level} ${D.levels.find(l=>l.id===x.level).name}</span>
+            ${x.origin?`<span class="chip">${x.origin}</span>`:''}</div>
+        </div>`).join('')
+      : `<div class="auto wide" data-r>
+          <div class="an2">No automation built yet &mdash; the highest-value gap in the portfolio.</div>
+          <div class="tool" style="margin-top:10px">${a.activities} scoped activities across
+          ${a.accounts.length} accounts still run by hand. Prime candidate for the next sprint.</div>
+        </div>`}
+    </div>`;
+
+  v.querySelector('.back').onclick = ()=>go(2,{area:null});
+
+  const list = $('#accts');
+  a.accounts.forEach(ac=>{
+    const n = el('div','acct'); n.setAttribute('data-r','');
+    n.innerHTML = `
+      <div>
+        <div class="an">${ac.name}
+          ${ac.clouds.map(c=>`<span class="chip ${c}">${c}</span>`).join('')}</div>
+        <div class="as">${ac.engineers} engineers on account &middot; ${ac.activities} activities in this area</div>
+        <div class="tr"><i></i></div>
+      </div>
+      <div class="big"><b>${ac.activities}</b><s>Activities</s></div>`;
+    n.addEventListener('revealed',()=>fill($('.tr i',n), ac.activities/maxAct*100, 160));
+    list.appendChild(n);
+  });
+
+  reveal(v,50);
+  $$('.stat .v[data-n]',v).forEach((n,i)=>setTimeout(()=>countUp(n,+n.dataset.n,1300),360+i*90));
+}
+
+/* ── boot ── */
+initRouter([null, renderV1, renderV2, renderV3]);
+renderV1(); buildCrumbs();
+</script>
+</body>
+</html>
